@@ -1,0 +1,9 @@
+/out/
+/delivery/
+__pycache__/
+*.py[cod]
+*.itb
+*.img
+*.img.gz
+*.ipk
+*.log

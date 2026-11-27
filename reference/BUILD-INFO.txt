@@ -1,0 +1,15 @@
+Target: Skyworth SK-D840N, ZX279133, 512 MiB RAM
+Usage: U-Boot RAM FIT only; board test pending
+OS: official iStoreOS ARM64 24.10.8 2026073111 userspace, selected packages
+Kernel: Linux 7.3.4 built by aarch64-linux-gnu-gcc in Colab
+Board commit: b13463311c883b873fd3545ee6d270f066ceb585a
+SoC commit: 31e2ac4ded9c8896c7aefd3dcb9a46ef77440fbd
+Reference: skd840n_73_initramfs_104_45854981835
+Proxy: Nikki v1.26.2, Mihomo Meta 1.19.32, yq 4.45.1
+Ports: lan1 DHCP WAN; lan2, lan3, lan4 LAN bridge 192.168.9.1/24
+FIT kernel load / entry: 0x80200000 / 0x80200000
+FIT bytes: 47522688
+Uncompressed ARM64 Image bytes (includes initramfs): 56522760
+ARM64 Image header image_size: 57016320
+DTB bytes: 14994
+The ARM64 Image from the FIT booted in QEMU virt, Cortex-A53, 512 MiB. The iStoreOS shell and the Mihomo binary ran. Board static probes passed 9/9. Ethernet microcode CRC passed. Simulated IPv4 LAN client HTTP/TCP and DNS/UDP both traversed Nikki/Mihomo TPROXY using a local DIRECT outbound. Physical Ethernet negotiation, optical interface, board bootloader compatibility and Hysteria2 throughput have not been tested.

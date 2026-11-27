@@ -1,0 +1,7 @@
+{
+  "image": "check-only.uimage",
+  "kernel": "7.3.4-d840n-tproxy",
+  "probes": 9,
+  "passed": 9,
+  "failed": 0
+}

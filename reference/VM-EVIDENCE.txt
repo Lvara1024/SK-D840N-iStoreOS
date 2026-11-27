@@ -1,0 +1,7 @@
+Linux (none) 7.3.4-d840n-tproxy #2 SMP PREEMPT Fri Nov 27 08:41:23 UTC 2026 aarch64 GNU/Linux
+Mihomo Meta v1.19.32 linux arm64 with go1.23.12 2026-10-10T09:49:40+00:00
+LAN_HTTP=403
+time="2026-11-27T08:55:55.038162496Z" level=info msg="[TCP] 192.168.9.25:60550 --> 11.23.45.67:18080 match Match using DIRECT"
+time="2026-11-27T08:55:55.771341104Z" level=info msg="[UDP] 192.168.9.25:58684 --> 11.23.45.67:53 match Match using DIRECT"
+RAM_GUEST_CHECK_PASS
+GUEST_RC=0
