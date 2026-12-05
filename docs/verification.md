@@ -2,7 +2,7 @@
 
 ## 两套构建的验证范围
 
-| 功能 | 原存储内核 `7.3.4-d840n-tproxy` | 源码预发行版 `7.3.4-d840n-public1` |
+| 功能 | 原存储内核 `7.3.4-d840n-tproxy` | 公开固件 `7.3.4-d840n-public1` |
 |---|---|---|
 | 启动 | 一台 SK-D840N 用原厂 `zxboot` 进入 NAND 系统，PID 1 为 procd，SquashFS 挂在 `/rom`，UBIFS 挂在 `/overlay`。 | 在 512 MiB QEMU virt 和一台真实 SK-D840N 上从 RAM 进入 procd。实机的 /rom 来自 /dev/loop0，/overlay 为 tmpfs。 |
 | 有线网络、代理 | 机主确认电口 LAN/WAN、Mihomo 可用，并报告四次重启后网口正常。是否四次均为冷启动没有记录。 | 直连 lan3 报告 1,000 Mbit/s，DHCP 成功，三次 ICMP 均收到应答；使用串口核对的新 SSH 主机密钥登录成功，HTTP 返回 LuCI 登录表单。Nikki 默认关闭；本轮未测试代理转发、WAN 或其他电口。 |
@@ -19,6 +19,12 @@
 退出演练前已卸载 U 盘。串口输出 `reboot: Restarting system` 后，观察期间没有出现 U-Boot。断电 5 秒再上电，原厂 U-Boot 自动启动演练前安装的 `7.3.4-d840n-tproxy`。通过直连 LAN 核对原 SSH 主机密钥并登录，确认 PID 1 为 `procd`，`/rom` 来自 `/dev/ubiblock0_0`（SquashFS，只读），`/overlay` 来自 `ubi0:rootfs_data`（UBIFS，可写）。
 
 早期资料中的“一次首次 NAND 启动缺少 br-lan”没有完整日志。另一次测试镜像记录了以太网驱动 `error -12`。两次故障的关联尚不确定。
+
+## RC2 直接下载的附件
+
+RC2 发布 RC1 同一次构建的二进制。四个 FIT、SquashFS、UBI、公开内核的 VFAT 模块和两个工具 IPK 的 SHA-256 均与原始构建清单相同。正式上传前重新解开四个 FIT，检查 DTB 身份字段、SSH 私钥、初始 shadow 和 Nikki 配置，逐项比对 1,926 个根文件系统条目。固件没有机主的分区备份、运行后 overlay 或设备专属安装器。
+
+公开内核的 FAT32 模块归档与 RAM 演练所用文件相同。原测试内核 `7.3.4-d840n-tproxy` 的单独附件采用历史模块，去掉含构建机路径的 ELF 调试信息，使用检查内核后缀和摘要的加载器。五个模块的可加载节和带重定位的反汇编均与原件相同。此旧版附件已做离线检查，本次没有在运行中的旧系统上重新加载。
 
 ## 原实测件指纹
 
@@ -52,6 +58,6 @@
 
 ## 第三方材料
 
-上游作者记录，103,456 字节的以太网 PPU 微码来自该型号原厂闪存的 `/etc/mcode/mcode_133.bin`。实测内核和重建内核均包含与上游 `mcode_intel.bin` 逐字节相同的微码，SHA-256 为 `251acd2858aa1486dac66386842285a3e4aef55a5335891da5d595b937084db0`。固定提交中未找到明确覆盖这份二进制的再分发许可，因此本次 Release 只附构建源码和说明，由机主在本地取得依赖并生成固件。[上游微码来源与测量](https://github.com/woodnaonly/zx279133-ponwrt-build/blob/b13463311c883b873fd3545ee6d270f066ceb585/docs/75-the-board-s-own-microcode-and-the-dsa-dispatch-20261024.md)
+上游作者记录，103,456 字节的以太网 PPU 微码来自该型号原厂闪存的 `/etc/mcode/mcode_133.bin`。实测内核和重建内核均包含与上游 `mcode_intel.bin` 逐字节相同的微码，SHA-256 为 `251acd2858aa1486dac66386842285a3e4aef55a5335891da5d595b937084db0`。RC1 只发布源码；RC2 提供的 FIT 内置上述微码。板级驱动由上游适配，微码取自厂商固件。此次核查未找到明确覆盖该微码的单独再分发许可。[上游微码来源与测量](https://github.com/woodnaonly/zx279133-ponwrt-build/blob/b13463311c883b873fd3545ee6d270f066ceb585/docs/75-the-board-s-own-microcode-and-the-dsa-dispatch-20261024.md)
 
 Linux 内核、板级补丁、iStoreOS/OpenWrt 用户空间、Nikki 和 Mihomo 各自保留上游许可。软件包版本与下载摘要位于构建脚本，选入的基础包记录在构建目录的 `base-packages.txt` 中。固定提交携带的 SoC 补丁来自 cnjn/ImmortalWrt 的 `31e2ac4ded9c8896c7aefd3dcb9a46ef77440fbd`。[内核源码](https://www.kernel.org/) · [SoC 源码](https://github.com/cnjn/ImmortalWrt/tree/31e2ac4ded9c8896c7aefd3dcb9a46ef77440fbd) · [Nikki 许可](https://github.com/nikkinikki-org/OpenWrt-nikki/blob/v1.26.2/LICENSE) · [Mihomo 源码](https://github.com/MetaCubeX/mihomo)

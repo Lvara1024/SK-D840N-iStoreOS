@@ -2,7 +2,18 @@
 
 在 SK-D840N 上构建 iStoreOS 24.10.8 用户空间和 ZX279133 板级内核，可先用串口和 TFTP 从 RAM 启动，再用本机备份生成 NAND 安装包。适用的硬件为双核 Cortex-A53、512 MiB RAM、256 MiB SPI NAND 的 SK-D840N。本项目是社区适配。
 
-**首次使用请从只读维护镜像开始。** 原实测版已在一台机器上完成 NAND 启动、电口 LAN/WAN、Mihomo 和 USB 存储测试。这个源码预发行版更换了 SSH 初始配置、设备树 MAC 处理和内核版本标识，已在一台 SK-D840N 上完成 RAM 启动、直连 LAN 的 DHCP/SSH 和 FAT32 U 盘只读挂载。RC1 的 NAND 安装器已离线生成并校验，尚无该版真机写入记录。其他机主请先完成下文的 RAM 演练、电口检查和本机备份。[验证范围与镜像审查](docs/verification.md) · [本次 Release](RELEASE.md)
+**首次使用请从只读维护镜像开始。** 原实测版已在一台机器上完成 NAND 启动、电口 LAN/WAN、Mihomo 和 USB 存储测试。公开内核更换了 SSH 初始配置、设备树 MAC 处理和内核版本标识，已在一台 SK-D840N 上完成 RAM 启动、直连 LAN 的 DHCP/SSH 和 FAT32 U 盘只读挂载。本版 NAND 安装器已离线生成并校验，尚无该版真机写入记录。其他机主请先完成下文的 RAM 演练、电口检查和本机备份。[验证范围与镜像审查](docs/verification.md) · [本次 Release](RELEASE.md)
+
+## 直接下载固件
+
+[v0.1.0-rc.2 下载页](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/tag/v0.1.0-rc.2)提供完整 FIT、根文件系统、两种内核的 FAT32 模块和 `SHA256SUMS`。在 PC 的下载目录执行 `sha256sum -c --ignore-missing SHA256SUMS` 核对所选附件。用串口和 TFTP 试机只需 `d840n-rehearsal.itb`，从第 2 节开始，把 TFTP 文件名和核对大小的文件名均换成它。原厂备份使用 `d840n-maintenance-ro.itb`。本机重建才需要第 1 节的编译步骤。
+
+若要用下载的文件制作本机 NAND 安装器，先下载 Release 表中列出的四个输入、两个 IPK 和校验清单。将 `images` 设为这个下载目录的绝对路径，`repo` 设为同版本源码目录，核验后执行以下命令，再按第 3 节生成安装器。
+
+```sh
+mkdir -p "$images/tools"
+cp "$images/nand-utils_2.2.1-r1_aarch64_cortex-a53.ipk" "$images/ubi-utils_2.2.1-r1_aarch64_cortex-a53.ipk" "$images/tools/"
+```
 
 ## 1. 在 Linux 或 WSL2 编译
 
@@ -14,10 +25,10 @@ sudo apt-get install -y git curl ca-certificates python3 python3-requests build-
   gcc-aarch64-linux-gnu libc6-dev-arm64-cross bc bison flex libelf-dev libssl-dev \
   dwarves device-tree-compiler u-boot-tools mtd-utils squashfs-tools \
   cpio rsync fakeroot kmod patch xz-utils zstd pkg-config openssh-client
-git clone --branch v0.1.0-rc.1 https://github.com/Lvara1024/SK-D840N-iStoreOS.git
+git clone --branch v0.1.0-rc.2 https://github.com/Lvara1024/SK-D840N-iStoreOS.git
 cd SK-D840N-iStoreOS
 repo=$PWD
-build_dir="$HOME/d840n-public-rc1"
+build_dir="$HOME/d840n-public-rc2"
 fakeroot -- bash build/rebuild-storage.sh "$build_dir"
 images="$build_dir/delivery"
 (cd "$images" && sha256sum -c SHA256SUMS)
@@ -118,7 +129,7 @@ cat /sys/class/ubi/ubi0/mtd_num
 
 Nikki 1.26.2 默认关闭，订阅列表和当前配置为空，控制器绑定 `127.0.0.1:9090`。首次自行在 LAN 的 LuCI「服务 → Nikki」导入配置并启用。新构建沿用了管理 LAN 绑定和 WAN 入站拒绝设置。
 
-把同次构建的 `d840n-vfat.tar.gz` 拷到路由器 `/tmp`。在路由器离线执行以下命令。
+先运行 `uname -r` 选择 USB 模块。公开固件 `7.3.4-d840n-public1` 用 `d840n-vfat.tar.gz`，原测试固件 `7.3.4-d840n-tproxy` 用 `d840n-vfat-7.3.4-d840n-tproxy.tar.gz`。将匹配的文件拷到路由器 `/tmp`。下面以公开版为例，原测试版把文件名换成对应的下载名。
 
 ```sh
 cd /tmp

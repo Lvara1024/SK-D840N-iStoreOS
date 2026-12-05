@@ -1,9 +1,18 @@
-# v0.1.0-rc.1 · SK-D840N iStoreOS 源码预发行版
+# v0.1.0-rc.2 · SK-D840N iStoreOS 固件和 USB 模块
 
-适用于创维 SK-D840N（ZX279133、512 MiB RAM、256 MiB SPI NAND）。本次提供构建源码、配置、中文安装与救援说明，以及源码包的 SHA-256 清单。机主可从固定上游在 Linux / WSL2 本地生成只读维护、RAM 演练、NAND 挂根镜像和配套 VFAT 模块。[中文构建与使用指南](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/v0.1.0-rc.1/README.md)
+适用于创维 SK-D840N（ZX279133、512 MiB RAM、256 MiB SPI NAND）。用户空间为 iStoreOS 24.10.8，内核为 `7.3.4-d840n-public1`。本次直接提供 FIT 固件，下载后即可通过串口和 TFTP 启动。固件沿用 RC1 构建，RAM 演练镜像与在一台 SK-D840N 上实测的文件逐字节相同。[中文使用指南](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/v0.1.0-rc.2/README.md)
 
-**版本和验证范围。** 用户空间取自 iStoreOS 24.10.8（2026073111），预装 Nikki 1.26.2 和 Mihomo Meta 1.19.32。原存储内核 `7.3.4-d840n-tproxy` 有一台机器的 NAND、电口、代理和 USB 使用记录。此版构建的内核为 `7.3.4-d840n-public1`，已验证从公开输入编译、FIT 解包、各根文件系统内容一致性、UBI 卷和模块版本，以及用自有 OEM 备份离线生成安装包。RAM 演练在 512 MiB ARM64 虚拟机和一台 SK-D840N 实机上启动至 procd。实机直连 lan3 的 DHCP、SSH 已通过；FAT32 U 盘经配套模块只读挂载、读取目录和卸载成功。演练结束后断电再上电，已通过原 SSH 主机密钥和 NAND 挂载确认回到原有 iStoreOS。RC1 的 NAND 写入、冷启动和完整回原厂仍待验证。[实测范围与审查记录](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/main/docs/verification.md)
+| 要做的事 | 下载文件 |
+|---|---|
+| 在 RAM 试用 iStoreOS | [d840n-rehearsal.itb](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-rehearsal.itb)。从 U-Boot 用 TFTP 启动，改动保存在内存。 |
+| 首次备份原厂分区 | [d840n-maintenance-ro.itb](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-maintenance-ro.itb)。使用原厂 14 分区布局，均为只读。 |
+| 检查拼接分区 | `d840n-storage-ro.itb`，通过 TFTP 启动只读救援环境。 |
+| 生成本机 NAND 安装器 | `d840n-storage-ro.itb`、`d840n-nand-inner.itb`、`d840n-root.squashfs`、`d840n-rootfs.ubi`、两个工具 IPK 和 `SHA256SUMS`。准备该机自己的 OEM 备份，按照 README 第 3 节在 PC 离线生成。 |
+| 给本次固件添加 FAT32 U 盘支持 | [d840n-vfat.tar.gz](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-vfat.tar.gz)，适用 `7.3.4-d840n-public1`。 |
+| 给原测试版添加 FAT32 U 盘支持 | [d840n-vfat-7.3.4-d840n-tproxy.tar.gz](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-vfat-7.3.4-d840n-tproxy.tar.gz)，适用 `7.3.4-d840n-tproxy`。 |
 
-**默认配置。** 已移除历史镜像里共用的 Dropbear 救援主机私钥和设备树里的样机 MAC，清空 Nikki 示例订阅，管理密码由首启脚本随机生成。请在隔离 LAN 上先完成 RAM 演练与本机独立备份。
+**校验下载。** 把 [SHA256SUMS](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/SHA256SUMS) 放在下载目录。Linux 可执行 `sha256sum -c --ignore-missing SHA256SUMS`，Windows 可用 `Get-FileHash -Algorithm SHA256 .\d840n-rehearsal.itb` 对照清单。RAM 演练镜像为 40,030,456 字节，SHA-256 为 `859257deb3b2e775d48ad54182c7ef4c05e4d08a2ef1e41c283337e1c93024a5`。
 
-**下载与校验。** 下载同一 Release 的 `SK-D840N-iStoreOS-v0.1.0-rc.1-source.zip` 和 `SHA256SUMS`，在下载目录运行 `sha256sum -c SHA256SUMS`。解压后从 README 第 1 节开始。源码包不含固件、原厂分区、已用 overlay 或 OEM 包装头。厂商以太网微码的来源及本次发行范围见审查记录；准备安装时，由脚本在本机从机主自己的备份生成槽位文件及分阶段安装器。
+**实测范围。** RAM 启动、直连 LAN 的 DHCP/SSH 和 FAT32 U 盘只读挂载已在一台 SK-D840N 上通过。演练后断电再上电，已确认回到原 NAND 系统。NAND 安装器经过离线校验，公开内核尚无真机写入记录。这些文件不能通过 LuCI 的 sysupgrade 页面直接刷写。[实机与隐私审查记录](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/v0.1.0-rc.2/docs/verification.md)
+
+固件使用 woodnaonly 的板级适配及 cnjn 的 SoC 驱动。内核包含该板原厂以太网 PPU 微码，来源及许可核查结果见审查记录。镜像已清除历史救援私钥、样机 MAC 和代理订阅，首启管理密码在本机串口显示。[板级适配](https://github.com/woodnaonly/zx279133-ponwrt-build/tree/b13463311c883b873fd3545ee6d270f066ceb585)
