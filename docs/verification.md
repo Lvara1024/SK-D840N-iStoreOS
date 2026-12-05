@@ -1,10 +1,27 @@
 # 实测范围与发布前检查
 
+## RC3 保留配置升级 RC4 的真机记录
+
+一台从 NAND 运行 RC3 的 SK-D840N 已升级到公开的 RC4。升级前备份了本机的 `kernel1`、静态根卷和可写配置。RC3 给静态根卷预留了 33,267,712 字节，RC4 的 `d840n-root.squashfs` 为 33,259,520 字节，可以沿用原有卷布局。
+
+从串口和 TFTP 进入 RAM 安装环境，仅更新 `kernel1` 和静态 `rootfs`，两者写完均已读回校验。断电再上电后，原厂 U-Boot 自动启动 `7.3.4-d840n-public3`。`/rom` 挂载自 `/dev/ubiblock0_0`，`/overlay` 挂载自原有的 `ubi0:rootfs_data`。再次从 NAND 读回的两个摘要都匹配，未出现不可纠正的 ECC 错误。装插件前，升级前记录的 19 个配置、登录凭据及 SSH 主机密钥文件逐个比对一致。这次实测覆盖已有 RC3 的机器，原厂布局首次安装仍待真机验证。
+
+这台路由器只直连电脑，测试时临时借用电脑访问 OpenWrt 和 iStore 软件源。四个插件装在同一台路由器上，未使用强制依赖选项。
+
+| 插件 | 安装方式 | 真机验证 |
+|---|---|---|
+| Samba4 4.18.11-r1 | `opkg update` 后执行 `opkg install luci-app-samba4` | Windows 客户端从路由器的临时只读共享经网线读回 8 KiB 文件，内容逐字节一致。 |
+| WireGuard 工具 1.0.20260223-r1 | `opkg install luci-proto-wireguard` | 两个隔离网络环境中的对端均完成握手，双向 ping 通过。 |
+| ZeroTier 1.14.1-r3 | `is-opkg install app-meta-zerotier` | 本地实例响应 `zerotier-cli info`，返回状态码 200，另验证了内核 TAP 设备可用。 |
+| Tailscale 1.104.1-r1 | `is-opkg install app-meta-tailscale` | `tailscaled` 成功创建 TUN 网卡，客户端可以通过本地套接字查询状态。 |
+
+测试结束后清理了临时共享、网络接口和测试密钥。ZeroTier 和 Tailscale 均未加入外部网络。安装包给防火墙和 `ucitrack` 添加了 ZeroTier 条目，给 LuCI 添加了语言选项。复核时恢复了安装包改写的简体中文显示名称，原有 UCI 配置项、顺序和值均已核对。
+
 ## RC4 插件适配
 
 RC4 使用 `7.3.4-d840n-public3` 内核和 iStoreOS 24.10.8 用户空间。构建时从同版基础镜像取出 `libatomic1` 及其 opkg 安装记录。内核配置启用 `CONFIG_TUN=y` 和 `CONFIG_WIREGUARD=y`。构建脚本核对内核版本和这两项配置后，通过 `d840n-kernel-features` 的 `Provides` 字段向 opkg 登记 `kmod-tun` 和 `kmod-wireguard`。通用用户态源使用 OpenWrt 24.10.8 官方地址，保留签名校验。
 
-在 512 MiB、双核 Cortex-A53 的 QEMU 环境中，用 Release 镜像里的内核和 ramdisk 启动 iStoreOS，按 README 中的命令联网安装，结果如下。
+在 512 MiB、双核 Cortex-A53 的 QEMU 环境中，用 Release 镜像里的内核和 ramdisk 启动 iStoreOS，从 OpenWrt 和 iStore 软件源联网安装，结果如下。
 
 | 插件 | 虚拟机检查 |
 |---|---|
@@ -15,7 +32,7 @@ RC4 使用 `7.3.4-d840n-public3` 内核和 iStoreOS 24.10.8 用户空间。构�
 
 另外用一台全新的虚拟机，把可写层限制为 135 MiB，在同一系统中装齐上述四项，确认四个后端包均已安装。此时 `df` 显示可写层共用了约 75 MiB。这个数值包含系统在测试期间写入的数据，真机使用 UBIFS，实际占用会有差异。
 
-ZeroTier 和 Tailscale 的测试未加入外部网络。RC4 还通过了 FAT32 写入、重新挂载和中文文件名读取的回归测试。RC4 尚无真机 NAND、SMB 吞吐或外网组网实测。下文的真机 NAND 冷启动对应 RC3。发布前另对四个通用 FIT、SquashFS、UBI 和本机安装器做了解包核验，检查了设备身份、SSH 密钥及私人代理配置。
+ZeroTier 和 Tailscale 的测试未加入外部网络。RC4 还通过了 FAT32 写入、重新挂载和中文文件名读取的回归测试。本轮未测量 SMB 吞吐，也未进行公网组网测试。发布前另对四个通用 FIT、SquashFS、UBI 和本机安装器做了解包核验，检查了设备身份、SSH 密钥及私人代理配置。
 
 ## RC3 内建 FAT32
 

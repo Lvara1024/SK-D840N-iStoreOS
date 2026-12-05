@@ -8,7 +8,7 @@
 
 本节讲的是把 iStoreOS 安装到**仍使用原厂分区布局**的 SK-D840N。电脑无需编译固件。准备路由器原配电源、一根网线、支持 **3.3 V 信号电平**的 USB 转 TTL 串口模块和连接线。固件通过网线传输，串口用来查看启动信息和输入命令。
 
-RC4 已在 512 MiB ARM64 虚拟机中启动并验证四种插件，首次安装器已离线校验。此前真机 NAND 冷启动和面板 USB 测试使用的是 RC3。已经从 NAND 运行 RC3 的机主请保留现有数据卷，RC3 原地升级到 RC4 仍待真机验证。原厂网页和 LuCI 升级窗口不适用这组附件。[实测记录](docs/verification.md)
+一台 SK-D840N 已从 RC3 升到 RC4，从 NAND 冷启动后保留了原配置。升级已有 iStoreOS 和首次安装使用不同的步骤。下面的首次安装流程已离线校验，仍待原厂状态真机验证。原厂网页和 LuCI 升级窗口不适用这组附件。[实测记录](docs/verification.md)
 
 ### 在电脑上准备文件和工具
 
@@ -19,18 +19,18 @@ RC4 已在 512 MiB ARM64 虚拟机中启动并验证四种插件，首次安装�
 | 启动只读维护系统 | [d840n-maintenance-ro.itb][maint] |
 | 生成这台机器的安装器 | `d840n-storage-ro.itb`、`d840n-nand-inner.itb`、`d840n-root.squashfs`、`d840n-rootfs.ubi` |
 | 安装器使用的工具 | `nand-utils_2.2.1-r1_aarch64_cortex-a53.ipk`、`ubi-utils_2.2.1-r1_aarch64_cortex-a53.ipk` |
-| 核对下载 | [SHA256SUMS][sums] |
 
-在电脑仍能上网时，进入下载目录，执行下面的命令。确认上表的七个固件和工具文件都显示 `OK` 后，再继续准备工具。
+在电脑仍能上网时，进入下载目录。从项目仓库获取 RC4 校验清单，确认这七个下载都显示 `OK`。
 
 ```sh
 images=$PWD
-sha256sum -c --ignore-missing SHA256SUMS
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git python3 openssh-client device-tree-compiler u-boot-tools
+curl -fL https://raw.githubusercontent.com/Lvara1024/SK-D840N-iStoreOS/main/reference/v0.1.0-rc.4-downloads.sha256 -o SHA256SUMS
+sha256sum -c SHA256SUMS
 ```
 
 ```sh
-sudo apt-get update
-sudo apt-get install -y ca-certificates git python3 openssh-client device-tree-compiler u-boot-tools
 repo="$HOME/sk-d840n-rc4-tools"
 git clone --branch v0.1.0-rc.4 --depth 1 https://github.com/Lvara1024/SK-D840N-iStoreOS.git "$repo"
 mkdir -p "$images/tools"
@@ -200,20 +200,6 @@ awk '$2=="/rom" || $2=="/overlay" {print $1, $2, $3, $4}' /proc/mounts
 
 安装完成后恢复电脑原来的有线网卡设置。
 
-### 安装 Samba4、WireGuard、ZeroTier 或 Tailscale
-
-在路由器上运行 `uname -r`，RC4 显示 `7.3.4-d840n-public3`。让路由器连上互联网，再按需要安装。Samba4 和 WireGuard 使用 OpenWrt 软件源，先执行一次 `opkg update`。ZeroTier 和 Tailscale 可以在 iStore 里搜索，也可以使用下表的命令。
-
-| 用途 | 在路由器上执行 |
-|---|---|
-| Samba4 局域网文件共享 | `opkg install luci-app-samba4` |
-| WireGuard 隧道 | `opkg install luci-proto-wireguard` |
-| ZeroTier 组网 | `is-opkg install app-meta-zerotier` |
-| Tailscale 组网 | `is-opkg install app-meta-tailscale` |
-
-RC4 自带 `libatomic1`，内核内建 TUN/TAP 和 WireGuard。`opkg status d840n-kernel-features` 可以查看已登记的能力。安装后，按自己的需要选择 Samba 共享目录、配置 WireGuard 对端，或在对应组网服务中完成授权。
-
-
 ## 从头构建
 
 想修改配置或自行生成固件时再走这条路线。准备 x86-64 Linux 或 WSL2 Ubuntu、Python 3.12 或更新版本，以及约 12 GiB 可用空间。首次构建需要联网。WSL2 用户请在 Linux 家目录中构建，以保留文件权限和设备节点。
@@ -254,5 +240,4 @@ fakeroot -- python3 "$repo/build/verify-images.py" "$images"
 板级适配固定在 woodnaonly 的 `b1346331` 提交，内核为 Linux 7.3.4。本指南使用 `build/rebuild-storage.sh`；仓库中的 `build/rebuild.sh` 是较早的 RAM 构建入口。[板级源码](https://github.com/woodnaonly/zx279133-ponwrt-build/tree/b13463311c883b873fd3545ee6d270f066ceb585) · [MTD 拼接补丁](https://api.github.com/repos/fxfall/ZWRT/git/blobs/d6c3c70ce9ea84b4151b9cff92187407705aaacc) · [iStoreOS 源码](https://github.com/istoreos/istoreos) · [ARM64 发行镜像](https://fw.koolcenter.com/iStoreOS/armsr/) · [Nikki](https://github.com/nikkinikki-org/OpenWrt-nikki/releases/tag/v1.26.2) · [Mihomo](https://github.com/MetaCubeX/mihomo)
 
 [release]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/tag/v0.1.0-rc.4
-[sums]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.4/SHA256SUMS
 [maint]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.4/d840n-maintenance-ro.itb

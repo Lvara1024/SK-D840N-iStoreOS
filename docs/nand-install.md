@@ -1,6 +1,6 @@
 # 从原厂系统永久安装到 NAND
 
-本指南适用于仍使用原厂启动槽和原厂分区布局的创维 SK-D840N。安装完成后，iStoreOS 将保存在路由器闪存里。**从原厂布局首次安装 RC4 的流程已离线校验，仍待原厂状态真机验证。** 已有一台先前装过 iStoreOS 的 SK-D840N 从 NAND 冷启动 RC3，并保留了原有数据卷。 已经在 NAND 运行 iStoreOS 的机器，请先看[适用范围](#已经装过-istoreos或启动遇到问题)。
+本指南适用于仍使用原厂启动槽和原厂分区布局的创维 SK-D840N。安装完成后，iStoreOS 将保存在路由器闪存里。**从原厂布局首次安装 RC4 的流程已离线校验，仍待原厂状态真机验证。** 一台运行 RC3 的 SK-D840N 已成功升级 RC4，从 NAND 冷启动并保留了原配置卷。已经在 NAND 运行 iStoreOS 的机器，请先看[适用范围](#已经装过-istoreos或启动遇到问题)。
 
 ## 1. 在电脑上准备文件
 
@@ -13,15 +13,15 @@
 | 备份原厂系统 | `d840n-maintenance-ro.itb` |
 | 生成本机安装器 | `d840n-storage-ro.itb`、`d840n-nand-inner.itb`、`d840n-root.squashfs`、`d840n-rootfs.ubi` |
 | 安装器内使用的两个工具包 | `nand-utils_2.2.1-r1_aarch64_cortex-a53.ipk`、`ubi-utils_2.2.1-r1_aarch64_cortex-a53.ipk` |
-| 校验这些下载 | `SHA256SUMS` |
 
 在终端进入刚才的下载目录后执行。每个下载的文件都应显示 `OK`。这里从 GitHub 获取的是备份和打包脚本，电脑无需安装交叉编译器。
 
 ```sh
 images=$PWD
-sha256sum -c --ignore-missing SHA256SUMS
 sudo apt-get update
-sudo apt-get install -y ca-certificates git python3 openssh-client device-tree-compiler u-boot-tools
+sudo apt-get install -y ca-certificates curl git python3 openssh-client device-tree-compiler u-boot-tools
+curl -fL https://raw.githubusercontent.com/Lvara1024/SK-D840N-iStoreOS/main/reference/v0.1.0-rc.4-downloads.sha256 -o SHA256SUMS
+sha256sum -c SHA256SUMS
 repo="$HOME/sk-d840n-rc4-tools"
 git clone --branch v0.1.0-rc.4 --depth 1 https://github.com/Lvara1024/SK-D840N-iStoreOS.git "$repo"
 mkdir -p "$images/tools"
@@ -95,7 +95,7 @@ awk '$2=="/rom" || $2=="/overlay" {print $1, $2, $3, $4}' /proc/mounts
 
 ## 已经装过 iStoreOS，或启动遇到问题
 
-- **已经从 NAND 运行 iStoreOS。** 上面的挂载命令可以用来确认当前系统。若 `/overlay` 是 `ubi0:rootfs_data`，请保留正在使用的 UBI。这套原厂安装器会检查原厂槽；目前没有经过验证的 SSH 原地升级或 LuCI 单文件升级流程。
+- **已经从 NAND 运行 iStoreOS。** 上面的挂载命令可以用来确认当前系统。若 `/overlay` 是 `ubi0:rootfs_data`，请保留正在使用的 UBI。这套首次安装器会检查原厂槽。RC3 升级 RC4 的真机测试是先从 RAM 启动，再只更新启动槽和静态根卷。请勿对已有配置卷执行上面的首次安装步骤。[升级实测记录](verification.md)
 - **先从只读救援开始。** 用 `d840n-storage-ro.itb` 经 TFTP 启动，可以检查串口日志、闪存分区和坏块。如果已经看到完整的 `NAND VERIFIED` 标志，但自动启动失败，可用 `d840n-nand-inner.itb` 经 TFTP 测试能否挂载已安装的 NAND 系统；这一步会挂载可写数据卷。
 - **恢复原厂。** 需要该机自己的完整备份和适配它的恢复流程。目前没有从零还原整机的实测记录。[完整验证范围](verification.md)
 
