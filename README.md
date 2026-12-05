@@ -95,6 +95,19 @@ scp -O -r "$private/d840n-flash" root@192.168.9.1:/tmp/
 
 某步失败时保留串口日志，停止后续步骤。成功后重启，用原厂 `bootcmd=zxboot` 启动。核验 `uname -r`、`cat /proc/1/comm` 和 `cat /proc/mounts`；预期为 `7.3.4-d840n-public1`、`procd`、来自 `/dev/ubiblock0_0` 的 `/rom` 以及来自 `ubi0:rootfs_data` 的可写 `/overlay`。用 `passwd` 设置自己的管理密码。
 
+### 已在 NAND 运行 iStoreOS 的机器
+
+SSH 可以用来查看当前挂载或操作已从 RAM 启动的安装器。先在现有系统执行以下只读命令：
+
+```sh
+uname -r
+awk '$2=="/rom" || $2=="/overlay"' /proc/mounts
+cat /proc/mtd
+cat /sys/class/ubi/ubi0/mtd_num
+```
+
+若看到 `/dev/ubiblock0_0`、`ubi0:rootfs_data` 和 `istore-system`，说明正在使用 NAND。此时请保留活动 UBI 挂载。RC1 提供的安装器只处理匹配备份的原厂槽位；已安装的 iStoreOS 没有经验证的 SSH 原地升级流程，清空 overlay 还会丢失现有设置。要测试新版，可用第 2 节的 UART/TFTP 步骤启动 `d840n-rehearsal.itb`，随后通过 SSH 测电口和 USB。重启会暂时断网，复位后仍可从原 NAND 启动。
+
 ### 救援
 
 - 引导失败时先用 `d840n-storage-ro.itb` 进入只读救援。可检查 UART 日志、MTD 几何及坏块计数。
