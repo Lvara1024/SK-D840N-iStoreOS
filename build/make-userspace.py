@@ -1,5 +1,5 @@
 from pathlib import Path
-import collections, gzip, hashlib, io, os, re, shutil, subprocess, tarfile, requests
+import collections, gzip, hashlib, io, os, re, shutil, subprocess, sys, tarfile, requests
 P=Path(__file__).resolve().parent
 O=P/'official-root'; R=P/'test-root'; B=P/'board-root'; R.mkdir(exist_ok=True)
 def fields(block):
@@ -24,6 +24,8 @@ for n in ('base-files busybox libc netifd procd dropbear dnsmasq firewall4 ip-fu
     if n in ('dnsmasq','nftables-json') and n not in records and n not in providers:
         n={'dnsmasq':'dnsmasq-full','nftables-json':'nftables-nojson'}[n]
     require(n)
+for extra_package in sys.argv[1:]:
+    require(extra_package)
 info=O/'usr/lib/opkg/info'; paths=set()
 for name in selected:
     for line in (info/(name+'.list')).read_text().splitlines(): paths.add(line.lstrip('/'))

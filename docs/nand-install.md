@@ -1,12 +1,12 @@
 # 从原厂系统永久安装到 NAND
 
-本指南适用于仍使用原厂启动槽和原厂分区布局的创维 SK-D840N。安装完成后，iStoreOS 将保存在路由器闪存里。**从原厂布局首次安装 RC3 的流程已离线校验，仍待原厂状态真机验证。** 已有一台先前装过 iStoreOS 的 SK-D840N 从 NAND 冷启动 RC3，并保留了原有数据卷。 已经在 NAND 运行 iStoreOS 的机器，请先看[适用范围](#已经装过-istoreos或启动遇到问题)。
+本指南适用于仍使用原厂启动槽和原厂分区布局的创维 SK-D840N。安装完成后，iStoreOS 将保存在路由器闪存里。**从原厂布局首次安装 RC4 的流程已离线校验，仍待原厂状态真机验证。** 已有一台先前装过 iStoreOS 的 SK-D840N 从 NAND 冷启动 RC3，并保留了原有数据卷。 已经在 NAND 运行 iStoreOS 的机器，请先看[适用范围](#已经装过-istoreos或启动遇到问题)。
 
 ## 1. 在电脑上准备文件
 
 先在 Linux 或 WSL2 Ubuntu 联网准备工具。下面的电脑命令请在同一个终端中执行，以便后面的步骤能找到前面设置的目录。
 
-**使用 Release 的机主**从同一下载页取文件，放进一个专用目录。备份和安装用到以下附件。[RC3 下载页](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/tag/v0.1.0-rc.3)
+**使用 Release 的机主**从同一下载页取文件，放进一个专用目录。备份和安装用到以下附件。[RC4 下载页](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/tag/v0.1.0-rc.4)
 
 | 用途 | 文件 |
 |---|---|
@@ -22,8 +22,8 @@ images=$PWD
 sha256sum -c --ignore-missing SHA256SUMS
 sudo apt-get update
 sudo apt-get install -y ca-certificates git python3 openssh-client device-tree-compiler u-boot-tools
-repo="$HOME/sk-d840n-rc3-tools"
-git clone --branch v0.1.0-rc.3 --depth 1 https://github.com/Lvara1024/SK-D840N-iStoreOS.git "$repo"
+repo="$HOME/sk-d840n-rc4-tools"
+git clone --branch v0.1.0-rc.4 --depth 1 https://github.com/Lvara1024/SK-D840N-iStoreOS.git "$repo"
 mkdir -p "$images/tools"
 cp "$images/nand-utils_2.2.1-r1_aarch64_cortex-a53.ipk" "$images/ubi-utils_2.2.1-r1_aarch64_cortex-a53.ipk" "$images/tools/"
 ```
@@ -62,7 +62,7 @@ python3 "$repo/build/d840n_check_slots.py" "$backup"
 脚本用备份中 `kernel1` 的原厂头封装已编译的内核，并把安装器与这台机器的备份关联。即使两台路由器型号相同，也各用各的备份生成。`private` 必须指向新的输出目录。
 
 ```sh
-private="$HOME/d840n-install-rc3"
+private="$HOME/d840n-install-rc4"
 python3 "$repo/build/d840n_prepare_install.py" --images "$images" --backup "$backup" --out "$private"
 (cd "$private/d840n-flash" && sha256sum -c SHA256SUMS)
 ```
@@ -91,7 +91,7 @@ cat /proc/1/comm
 awk '$2=="/rom" || $2=="/overlay" {print $1, $2, $3, $4}' /proc/mounts
 ```
 
-预期内核为 `7.3.4-d840n-public2`，第一个进程是 `procd`，`/rom` 来自 `/dev/ubiblock0_0`（只读 SquashFS），`/overlay` 来自 `ubi0:rootfs_data`（可写 UBIFS）。用 `passwd` 设置自己的管理密码。
+预期内核为 `7.3.4-d840n-public3`，第一个进程是 `procd`，`/rom` 来自 `/dev/ubiblock0_0`（只读 SquashFS），`/overlay` 来自 `ubi0:rootfs_data`（可写 UBIFS）。用 `passwd` 设置自己的管理密码。
 
 ## 已经装过 iStoreOS，或启动遇到问题
 
@@ -100,7 +100,7 @@ awk '$2=="/rom" || $2=="/overlay" {print $1, $2, $3, $4}' /proc/mounts
 - **恢复原厂。** 需要该机自己的完整备份和适配它的恢复流程。目前没有从零还原整机的实测记录。[完整验证范围](verification.md)
 
 <details>
-<summary>核对 RC3 安装器的 NAND 布局</summary>
+<summary>核对 RC4 安装器的 NAND 布局</summary>
 
 原厂 `kernel1` 位于 `0x02200000`，大小 32 MiB。文件系统使用一块 196 MiB 的拼接区，由 `0x00200000` 起的 32 MiB（原厂 `kernel0`）和 `0x05c00000` 起的 164 MiB 组成。擦除块大小 128 KiB，页大小 2048 字节。安装器会核对几何参数、写保护、备份关联以及写入后的数据。
 

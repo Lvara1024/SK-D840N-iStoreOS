@@ -61,16 +61,35 @@ def check_kernel_config(kernel):
     config = set(decoder.decompress(kernel[start + len(marker):]).decode().splitlines())
     boot.require(decoder.eof and decoder.unused_data.startswith(b"IKCFG_ED"), "Invalid embedded configuration")
 
-    legacy = 'CONFIG_LOCALVERSION="-d840n-public1"' in config
-    suffix = "public1" if legacy else "public2"
-    boot.require(f'CONFIG_LOCALVERSION="-d840n-{suffix}"' in config and
-                 f"Linux version 7.3.4-d840n-{suffix} ".encode() in kernel, "Unexpected kernel release")
+    versions = [v for v in ("public1", "public2", "public3") if f'CONFIG_LOCALVERSION="-d840n-{v}"' in config]
+    boot.require(len(versions) == 1, "Unknown SK-D840N kernel profile")
+    suffix = versions[0]
+    boot.require(f"Linux version 7.3.4-d840n-{suffix} ".encode() in kernel, "Unexpected kernel release")
     for option in ("USB_XHCI_HCD", "USB_XHCI_PLATFORM", "USB_STORAGE", "BLK_DEV_SD"):
         boot.require(f"CONFIG_{option}=y" in config, "Missing built-in " + option)
-    mode = "m" if legacy else "y"
+    mode = "m" if suffix == "public1" else "y"
     for option in ("FAT_FS", "VFAT_FS", "NLS_CODEPAGE_437", "NLS_ISO8859_1", "NLS_UTF8"):
         boot.require(f"CONFIG_{option}={mode}" in config, "Unexpected kernel setting: " + option)
-    return legacy
+    if suffix == "public3":
+        boot.require({"CONFIG_TUN=y", "CONFIG_WIREGUARD=y"} <= config, "Missing built-in VPN support")
+    return suffix
+
+
+def check_plugin_support(tree):
+    sections = (tree / "usr/lib/opkg/status").read_text().strip().split("\n\n")
+    packages = {}
+    for section in sections:
+        fields = dict(line.split(": ", 1) for line in section.splitlines() if ": " in line and not line.startswith(" "))
+        packages[fields["Package"]] = fields
+    provider = packages["d840n-kernel-features"]
+    boot.require(provider["Version"] == "7.3.4-d840n-public3-1" and
+                 provider["Status"].split()[-1] == "installed" and
+                 set(provider["Provides"].split(", ")) == {"kmod-tun", "kmod-wireguard"},
+                 "Incorrect built-in capability declarations")
+    lib = tree / "lib/libatomic.so.1"
+    boot.require(packages["libatomic1"]["Status"].split()[-1] == "installed" and lib.is_symlink() and
+                 lib.resolve().is_relative_to(tree) and lib.read_bytes().startswith(b"\x7fELF"),
+                 "Missing libatomic runtime")
 
 
 def audit(base, installer):
@@ -107,7 +126,9 @@ def audit(base, installer):
             digest = hashlib.sha256(kernel).digest()
             boot.require(kernel[56:60] == b"ARM\x64" and kernel_digest in (None, digest), "Kernels differ")
             if kernel_digest is None:
-                legacy_modules = check_kernel_config(kernel)
+                profile = check_kernel_config(kernel)
+                if profile == "public3":
+                    check_plugin_support(tree)
             kernel_digest = digest
             dts = subprocess.check_output(["dtc","-q","-q","-q","-I","dtb","-O","dts",work/"fdt"])
             boot.require(not re.search(rb"(?im)^\s*(?:local-mac-address|mac-address|serial-number|loid|password)\s*=", dts),
@@ -121,7 +142,7 @@ def audit(base, installer):
                 if kind == "ram":
                     boot.require(entries["root.squashfs"][1] == root, "Rehearsal rootfs differs")
             print(f"{fit.name}: kernel, DTB and initramfs OK")
-        if legacy_modules:
+        if profile == "public1":
             with tarfile.open(base/"d840n-vfat.tar.gz") as bundle:
                 bundle.extractall(work,filter="data")
             stage = work/"d840n-vfat"

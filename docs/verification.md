@@ -1,5 +1,22 @@
 # 实测范围与发布前检查
 
+## RC4 插件适配
+
+RC4 使用 `7.3.4-d840n-public3` 内核和 iStoreOS 24.10.8 用户空间。构建时从同版基础镜像取出 `libatomic1` 及其 opkg 安装记录。内核配置启用 `CONFIG_TUN=y` 和 `CONFIG_WIREGUARD=y`。构建脚本核对内核版本和这两项配置后，通过 `d840n-kernel-features` 的 `Provides` 字段向 opkg 登记 `kmod-tun` 和 `kmod-wireguard`。通用用户态源使用 OpenWrt 24.10.8 官方地址，保留签名校验。
+
+在 512 MiB、双核 Cortex-A53 的 QEMU 环境中，用 Release 镜像里的内核和 ramdisk 启动 iStoreOS，按 README 中的命令联网安装，结果如下。
+
+| 插件 | 虚拟机检查 |
+|---|---|
+| Samba4 | 安装 LuCI 和服务端，启动 Samba 共享，用 `smbclient` 通过 SMB 读取测试文件并比对内容。 |
+| WireGuard | 安装 LuCI 协议和 `wg`，创建两端，在独立网络命名空间之间完成握手并通过隧道传递 ICMP 数据包。 |
+| ZeroTier | 通过 `is-opkg` 安装，启动独立服务实例，`zerotier-cli info` 得到本地服务响应。 |
+| Tailscale | 通过 `is-opkg` 安装，启动 `tailscaled`、创建内核 TUN 接口，通过本地套接字查询客户端状态。 |
+
+另外用一台全新的虚拟机，把可写层限制为 135 MiB，在同一系统中装齐上述四项，确认四个后端包均已安装。此时 `df` 显示可写层共用了约 75 MiB。这个数值包含系统在测试期间写入的数据，真机使用 UBIFS，实际占用会有差异。
+
+ZeroTier 和 Tailscale 的测试未加入外部网络。RC4 还通过了 FAT32 写入、重新挂载和中文文件名读取的回归测试。RC4 尚无真机 NAND、SMB 吞吐或外网组网实测。下文的真机 NAND 冷启动对应 RC3。发布前另对四个通用 FIT、SquashFS、UBI 和本机安装器做了解包核验，检查了设备身份、SSH 密钥及私人代理配置。
+
 ## RC3 内建 FAT32
 
 RC3 的四个公开 FIT 和用本机备份生成的安装器包含同一个 `7.3.4-d840n-public2` 内核。从镜像内核提取的配置确认 USB 存储、SCSI 磁盘、FAT、VFAT、CP437、ISO-8859-1 和 UTF-8 都为 `=y`。
@@ -78,6 +95,6 @@ RC2 发布 RC1 同一次构建的二进制。四个 FIT、SquashFS、UBI、公�
 
 ## 第三方材料
 
-上游作者记录，103,456 字节的以太网 PPU 微码来自该型号原厂闪存的 `/etc/mcode/mcode_133.bin`。实测内核和重建内核均包含与上游 `mcode_intel.bin` 逐字节相同的微码，SHA-256 为 `251acd2858aa1486dac66386842285a3e4aef55a5335891da5d595b937084db0`。RC1 只发布源码；RC2 和 RC3 提供的 FIT 均内置上述微码。板级驱动由上游适配，微码取自厂商固件。此次核查未找到明确覆盖该微码的单独再分发许可。[上游微码来源与测量](https://github.com/woodnaonly/zx279133-ponwrt-build/blob/b13463311c883b873fd3545ee6d270f066ceb585/docs/75-the-board-s-own-microcode-and-the-dsa-dispatch-20261024.md)
+上游作者记录，103,456 字节的以太网 PPU 微码来自该型号原厂闪存的 `/etc/mcode/mcode_133.bin`。实测内核和重建内核均包含与上游 `mcode_intel.bin` 逐字节相同的微码，SHA-256 为 `251acd2858aa1486dac66386842285a3e4aef55a5335891da5d595b937084db0`。RC1 只发布源码；RC2、RC3 和 RC4 提供的 FIT 均内置上述微码。板级驱动由上游适配，微码取自厂商固件。此次核查未找到明确覆盖该微码的单独再分发许可。[上游微码来源与测量](https://github.com/woodnaonly/zx279133-ponwrt-build/blob/b13463311c883b873fd3545ee6d270f066ceb585/docs/75-the-board-s-own-microcode-and-the-dsa-dispatch-20261024.md)
 
 Linux 内核、板级补丁、iStoreOS/OpenWrt 用户空间、Nikki 和 Mihomo 各自保留上游许可。软件包版本与下载摘要位于构建脚本，选入的基础包记录在构建目录的 `base-packages.txt` 中。固定提交携带的 SoC 补丁来自 cnjn/ImmortalWrt 的 `31e2ac4ded9c8896c7aefd3dcb9a46ef77440fbd`。[内核源码](https://www.kernel.org/) · [SoC 源码](https://github.com/cnjn/ImmortalWrt/tree/31e2ac4ded9c8896c7aefd3dcb9a46ef77440fbd) · [Nikki 许可](https://github.com/nikkinikki-org/OpenWrt-nikki/blob/v1.26.2/LICENSE) · [Mihomo 源码](https://github.com/MetaCubeX/mihomo)

@@ -29,7 +29,7 @@ mkdir board-root kernel-out
 rc=0; gzip -dc istore-arm64.img.gz > istore-arm64.img || rc=$?
 [[ $rc == 0 || $rc == 2 ]]
 unsquashfs -no-progress -offset 134479872 -d official-root istore-arm64.img
-python3 make-userspace.py
+python3 make-userspace.py libatomic1
 python3 add-nikki.py
 python3 board-setup.py
 python3 "$src/public_defaults.py" root test-root

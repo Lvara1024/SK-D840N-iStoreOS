@@ -86,6 +86,26 @@ def storage_dtb(maintenance, dt):
     boot.run("fdtput", dt, target, "read-only")
 
 
+def register_kernel_features(root, build):
+    release = (build / "include/config/kernel.release").read_text().strip()
+    config = set((build / ".config").read_text().splitlines())
+    boot.require(release == "7.3.4-d840n-public3" and {"CONFIG_TUN=y", "CONFIG_WIREGUARD=y"} <= config,
+                 "Cannot register features absent from the release kernel")
+    package = "d840n-kernel-features"
+    manifest = Path("usr/share/d840n/kernel-features")
+    (root / manifest.parent).mkdir(parents=True, exist_ok=True)
+    (root / manifest).write_text(f"{release}\nCONFIG_TUN=y\nCONFIG_WIREGUARD=y\n")
+
+    database = root / "usr/lib/opkg"
+    control = (f"Package: {package}\nVersion: {release}-1\nArchitecture: aarch64_cortex-a53\n"
+               "Provides: kmod-tun, kmod-wireguard\nEssential: yes\n"
+               "Description: TUN/TAP and WireGuard built into the SK-D840N kernel\n")
+    (database / "info" / (package + ".control")).write_text(control)
+    (database / "info" / (package + ".list")).write_text(f"/{manifest}\n")
+    with (database / "status").open("a") as f:
+        f.write(control + "Status: install ok installed\n\n")
+
+
 def filesystems(root, work, delivery):
     (root/"dev/pts").mkdir(exist_ok=True)
     for name, mode, major, minor in DEVICES:
@@ -137,7 +157,12 @@ def main(base):
     maintenance_dtb(base/"board.itb", maintenance)
     storage_dtb(maintenance, probe)
     boot.prepare_dts(probe, prod)
-    rd, root = filesystems(base/"test-root", work, delivery)
+    userspace = base / "test-root"
+    register_kernel_features(userspace, base / "kernel-out")
+    feeds = userspace / "etc/opkg/distfeeds.conf"
+    feeds.write_text(feeds.read_text().replace("https://mirrors.cernet.edu.cn/openwrt/",
+                                               "https://downloads.openwrt.org/"))
+    rd, root = filesystems(userspace, work, delivery)
     (work/"early-init.c").write_text(boot.INIT_SOURCE)
     boot.make_fit(work, rd, maintenance, kernel, delivery/"d840n-maintenance-ro.itb")
     boot.make_fit(work, rd, probe, kernel, delivery/"d840n-storage-ro.itb")

@@ -1,6 +1,6 @@
 # 创维 SK-D840N · iStoreOS
 
-适用于创维 SK-D840N（ZX279133、512 MiB 内存、256 MiB 闪存）。RC3 使用 iStoreOS 24.10.8 和 `7.3.4-d840n-public2` 内核。固件自带 FAT32 U 盘支持，能直接挂载并读取中文文件名。
+适用于创维 SK-D840N（ZX279133、512 MiB 内存、256 MiB 闪存）。RC4 使用 iStoreOS 24.10.8 和 `7.3.4-d840n-public3` 内核。固件自带 FAT32 U 盘支持，能直接挂载并读取中文文件名。
 
 [从 Release 安装](#从-release-安装) · [从头构建](#从头构建)
 
@@ -8,11 +8,11 @@
 
 本节讲的是把 iStoreOS 安装到**仍使用原厂分区布局**的 SK-D840N。电脑无需编译固件。准备路由器原配电源、一根网线、支持 **3.3 V 信号电平**的 USB 转 TTL 串口模块和连接线。固件通过网线传输，串口用来查看启动信息和输入命令。
 
-RC3 已在一台 SK-D840N 上从 NAND 冷启动，保留了已有 iStoreOS 配置，并通过面板 USB 口只读挂载了 FAT32 U 盘。QEMU 中另测过 FAT32 写入和中文文件名。下面从原厂布局首次安装的流程已离线校验，仍待原厂状态真机验证。原厂网页和 LuCI 升级窗口不适用这组附件。[实测记录](docs/verification.md)
+RC4 已在 512 MiB ARM64 虚拟机中启动并验证四种插件，首次安装器已离线校验。此前真机 NAND 冷启动和面板 USB 测试使用的是 RC3。已经从 NAND 运行 RC3 的机主请保留现有数据卷，RC3 原地升级到 RC4 仍待真机验证。原厂网页和 LuCI 升级窗口不适用这组附件。[实测记录](docs/verification.md)
 
 ### 在电脑上准备文件和工具
 
-从 [RC3 下载页][release] 下载下表中的文件，放进同一个目录。Windows 用户在 WSL2 Ubuntu 中运行下面的电脑命令。请保留这个终端，后续备份和生成安装器都在这里操作。
+从 [RC4 下载页][release] 下载下表中的文件，放进同一个目录。Windows 用户在 WSL2 Ubuntu 中运行下面的电脑命令。请保留这个终端，后续备份和生成安装器都在这里操作。
 
 | 用途 | 文件 |
 |---|---|
@@ -31,8 +31,8 @@ sha256sum -c --ignore-missing SHA256SUMS
 ```sh
 sudo apt-get update
 sudo apt-get install -y ca-certificates git python3 openssh-client device-tree-compiler u-boot-tools
-repo="$HOME/sk-d840n-rc3-tools"
-git clone --branch v0.1.0-rc.3 --depth 1 https://github.com/Lvara1024/SK-D840N-iStoreOS.git "$repo"
+repo="$HOME/sk-d840n-rc4-tools"
+git clone --branch v0.1.0-rc.4 --depth 1 https://github.com/Lvara1024/SK-D840N-iStoreOS.git "$repo"
 mkdir -p "$images/tools"
 cp "$images/nand-utils_2.2.1-r1_aarch64_cortex-a53.ipk" "$images/ubi-utils_2.2.1-r1_aarch64_cortex-a53.ipk" "$images/tools/"
 ```
@@ -114,7 +114,7 @@ setenv fdt_high 0x91000000
 tftpboot 0x89000000 d840n-maintenance-ro.itb
 ```
 
-等串口显示 `Bytes transferred`，核对它与电脑上该文件的字节数一致。RC3 下载的维护固件是 **48,107,684 字节**。可以在电脑终端运行 `wc -c "$images/d840n-maintenance-ro.itb"` 查看准确字节数。遇到超时，先核对 `serverip`、有线网卡和防火墙；提示找不到文件，就检查 TFTP 目录、文件名和大小写。只有传输成功且大小相符时，才执行：
+等串口显示 `Bytes transferred`，核对它与电脑上该文件的字节数一致。RC4 下载的维护固件是 **48,177,740 字节**。可以在电脑终端运行 `wc -c "$images/d840n-maintenance-ro.itb"` 查看准确字节数。遇到超时，先核对 `serverip`、有线网卡和防火墙；提示找不到文件，就检查 TFTP 目录、文件名和大小写。只有传输成功且大小相符时，才执行：
 
 ```text
 bootm 0x89000000#conf@133
@@ -144,7 +144,7 @@ python3 "$repo/build/d840n_check_slots.py" "$backup"
 继续在**同一个电脑终端**执行下面的命令。脚本会检查备份，并用这台机器的原厂启动信息封装已编译好的内核。`private` 要指向一个尚不存在的目录。
 
 ```sh
-private="$HOME/d840n-install-rc3"
+private="$HOME/d840n-install-rc4"
 python3 "$repo/build/d840n_prepare_install.py" --images "$images" --backup "$backup" --out "$private"
 (cd "$private/d840n-flash" && sha256sum -c SHA256SUMS)
 wc -c "$private/d840n-install-ram.itb"
@@ -196,31 +196,23 @@ cat /proc/1/comm
 awk '$2=="/rom" || $2=="/overlay" {print $1, $2, $3, $4}' /proc/mounts
 ```
 
-预期内核为 `7.3.4-d840n-public2`，第一个进程是 `procd`，`/rom` 来自 `/dev/ubiblock0_0`（只读 SquashFS），`/overlay` 来自 `ubi0:rootfs_data`（可写 UBIFS）。用 `passwd` 设置自己的管理密码。
+预期内核为 `7.3.4-d840n-public3`，第一个进程是 `procd`，`/rom` 来自 `/dev/ubiblock0_0`（只读 SquashFS），`/overlay` 来自 `ubi0:rootfs_data`（可写 UBIFS）。用 `passwd` 设置自己的管理密码。
 
 安装完成后恢复电脑原来的有线网卡设置。
 
-### 使用 FAT32 U 盘
+### 安装 Samba4、WireGuard、ZeroTier 或 Tailscale
 
-RC3 把 USB 存储、FAT32 文件系统和所需字符集都编进了内核，每次开机都可用。插上 U 盘后，在**路由器**运行以下命令：
+在路由器上运行 `uname -r`，RC4 显示 `7.3.4-d840n-public3`。让路由器连上互联网，再按需要安装。Samba4 和 WireGuard 使用 OpenWrt 软件源，先执行一次 `opkg update`。ZeroTier 和 Tailscale 可以在 iStore 里搜索，也可以使用下表的命令。
 
-```sh
-grep -w vfat /proc/filesystems
-block info
-```
+| 用途 | 在路由器上执行 |
+|---|---|
+| Samba4 局域网文件共享 | `opkg install luci-app-samba4` |
+| WireGuard 隧道 | `opkg install luci-proto-wireguard` |
+| ZeroTier 组网 | `is-opkg install app-meta-zerotier` |
+| Tailscale 组网 | `is-opkg install app-meta-tailscale` |
 
-第一条应显示 `vfat`。第二条列出存储设备，找到 U 盘上 `TYPE="vfat"` 的那一行。通常是 `/dev/sda1`，整盘格式化的 U 盘也可能是 `/dev/sda`。如果已经挂载，可用 `mount` 查看目录。需要手动挂载时，把下面第一行换成实际设备名。这个示例以只读方式打开 U 盘，并按 UTF-8 显示中文文件名。
+RC4 自带 `libatomic1`，内核内建 TUN/TAP 和 WireGuard。`opkg status d840n-kernel-features` 可以查看已登记的能力。安装后，按自己的需要选择 Samba 共享目录、配置 WireGuard 对端，或在对应组网服务中完成授权。
 
-```sh
-usbdev=/dev/sda1
-mkdir -p /mnt/usb
-mount -t vfat -o ro,utf8,nosuid,nodev,noexec "$usbdev" /mnt/usb
-ls /mnt/usb
-```
-
-用完执行 `umount /mnt/usb`，成功后再拔盘。
-
-**已经装了旧版？** 在路由器运行 `uname -r`。如果是 `7.3.4-d840n-public1` 或 `7.3.4-d840n-tproxy`，仍可按旧版说明安装与内核匹配的 USB 模块，保留当前系统。[旧版 USB 模块和使用方法](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/85e70ab699a20c30a90e338065a4a23d98cc46d1/README.md#给现有系统加-fat32-u-盘支持)
 
 ## 从头构建
 
@@ -240,10 +232,10 @@ sudo apt-get install -y git curl ca-certificates python3 python3-requests build-
 
 ```sh
 cd "$HOME"
-git clone --branch v0.1.0-rc.3 --depth 1 https://github.com/Lvara1024/SK-D840N-iStoreOS.git
+git clone --branch v0.1.0-rc.4 --depth 1 https://github.com/Lvara1024/SK-D840N-iStoreOS.git
 cd SK-D840N-iStoreOS
 repo=$PWD
-build_dir="$HOME/d840n-public-rc3"
+build_dir="$HOME/d840n-public-rc4"
 fakeroot -- bash "$repo/build/rebuild-storage.sh" "$build_dir"
 ```
 
@@ -261,6 +253,6 @@ fakeroot -- python3 "$repo/build/verify-images.py" "$images"
 
 板级适配固定在 woodnaonly 的 `b1346331` 提交，内核为 Linux 7.3.4。本指南使用 `build/rebuild-storage.sh`；仓库中的 `build/rebuild.sh` 是较早的 RAM 构建入口。[板级源码](https://github.com/woodnaonly/zx279133-ponwrt-build/tree/b13463311c883b873fd3545ee6d270f066ceb585) · [MTD 拼接补丁](https://api.github.com/repos/fxfall/ZWRT/git/blobs/d6c3c70ce9ea84b4151b9cff92187407705aaacc) · [iStoreOS 源码](https://github.com/istoreos/istoreos) · [ARM64 发行镜像](https://fw.koolcenter.com/iStoreOS/armsr/) · [Nikki](https://github.com/nikkinikki-org/OpenWrt-nikki/releases/tag/v1.26.2) · [Mihomo](https://github.com/MetaCubeX/mihomo)
 
-[release]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/tag/v0.1.0-rc.3
-[sums]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.3/SHA256SUMS
-[maint]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.3/d840n-maintenance-ro.itb
+[release]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/tag/v0.1.0-rc.4
+[sums]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.4/SHA256SUMS
+[maint]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.4/d840n-maintenance-ro.itb
