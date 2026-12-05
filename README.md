@@ -6,46 +6,102 @@
 
 ## 从 Release 安装
 
-**普通机主直接下载固件即可，无需编译。** 先按用途选文件。`SHA256SUMS` 是下载校验清单，和所选文件放在同一目录。[v0.1.0-rc.2 下载页][release] · [下载校验清单][sums]
+本节讲的是把 iStoreOS 安装到**仍使用原厂分区布局**的 SK-D840N。电脑无需编译固件。准备路由器原配电源、一根网线、支持 **3.3 V 信号电平**的 USB 转 TTL 串口模块和连接线。固件通过网线传输，串口用来查看启动信息和输入命令。
 
-| 我想做什么 | 下载什么 | 接下来做什么 |
-|---|---|---|
-| 先试用，保留当前系统 | [RAM 试用固件][ram] | [从内存启动](#在内存中试用)，重启后回到原系统 |
-| 把原厂系统换成 iStoreOS，断电后仍保留 | 先下载[只读维护固件][maint]，用来备份自己的机器 | 按[永久安装指南](docs/nand-install.md)准备文件和写入闪存 |
-| 已有 iStoreOS，只想读取 FAT32 U 盘 | [公开内核 USB 模块][usb]或[原测试内核 USB 模块][usb-old] | [按内核版本选包](#给现有系统加-fat32-u-盘支持)，无需刷机 |
+| 安装顺序 | 要做什么 |
+|---|---|
+| 1. 准备文件 | 在电脑仍能上网时，先按[文件清单](docs/nand-install.md#1-在电脑上准备文件)下载 RC2 附件和备份工具，对照[校验清单][sums]核对文件。[Release 下载页][release] |
+| 2. 备份原厂系统 | 按下文接串口、开启 TFTP，加载[只读维护固件][maint]，然后[在电脑上备份这台机器](docs/nand-install.md#2-启动只读维护系统备份自己的机器)。 |
+| 3. 永久安装 | 用刚才的备份[生成本机安装器并写入 NAND](docs/nand-install.md#3-在电脑上生成这台机器的安装器)。每台机器保留自己的备份和安装器。 |
 
-这版已在一台 SK-D840N 上验证 RAM 启动、直连 LAN 的 DHCP 和 SSH，以及 FAT32 U 盘只读挂载。永久安装器已离线校验，公开版尚未在真机上验证写入 NAND。**请勿把这些附件上传到 LuCI 或原厂网页的升级窗口。** [实测记录](docs/verification.md)
+**RC2 已验证串口启动、直连 LAN 和 FAT32 U 盘读取。安装器已离线校验，公开版尚无真机写入 NAND 的验证记录。** 原厂网页和 LuCI 升级窗口不适用这组附件。[实测记录](docs/verification.md)
 
-### 在内存中试用
+### 拆机和串口接线
 
-1. **电脑上校验下载。** 在下载目录，Linux 或 WSL 可运行 `sha256sum -c --ignore-missing SHA256SUMS`，确认所选文件显示 `OK`。Windows PowerShell 可运行 `Get-FileHash .\d840n-rehearsal.itb -Algorithm SHA256`，与清单中同名文件那一行比较。RC2 试用固件的大小是 **40,030,456 字节**。
-2. **接线并准备 TFTP。** 用网线把电脑直连路由器的 LAN 口（实测为 `lan3`），连接串口，设为 **115200、8N1**。打开串口终端，上电时按提示打断自动启动。看到 `=>` 后运行 `printenv ipaddr serverip bootcmd`。`ipaddr` 是路由器的引导地址，`serverip` 是它要访问的电脑地址。把电脑有线网卡临时设为 `serverip`，确认两端在同一网段。在这块网卡上启动 TFTP 服务，选择二进制传输，把试用固件放到 TFTP 根目录。
-3. **在路由器的 U-Boot 串口输入下列命令。** 这些参数只在本次启动生效。地址已在原厂 U-Boot `2021.01-svn358179` 上验证。
+拔掉路由器电源及外接线。检查外壳固定处，卸下可见螺丝，用塑料撬片沿接缝逐段松开卡扣；遇到阻力先检查是否还有固定点。打开后按照片摆放主板，**黄色网口朝上，右下角已插彩色线的排针就是串口**。
+
+![SK-D840N 主板实拍，黄色网口在上方，串口排针在右下角彩色线连接处](docs/images/sk-d840n-uart.jpg)
+
+照片提供者确认，这组排针从上往下的丝印是 **GND → VCC → RX → TX**，串口信号电平为 **3.3 V**。图中这台机器接了四根线，包含 VCC。使用与 3.3 V 电平匹配的 USB 转 TTL 串口模块，接线时认主板和模块上的丝印。插拔或调整接线前，先断开路由器电源和模块的 USB。
+
+接好后，把模块插到电脑。Windows「设备管理器 → 端口（COM 和 LPT）」可看到串口号。在 PuTTY 中选 **Serial**，填自己的 `COMx`，速度设为 **115200**；在 **Connection → Serial** 中选 **8 数据位、1 停止位、无校验、无流控**。[PuTTY 官方下载](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)
+
+原生 Ubuntu 可用 `sudo apt-get install picocom` 安装串口终端，运行 `sudo picocom -b 115200 /dev/ttyUSB0` 打开串口。设备名以本机为准，可用 `ls -l /dev/serial/by-id/` 查看。[picocom 手册](https://manpages.debian.org/bookworm/picocom/picocom.1.en.html)
+
+打开串口终端后，再给路由器接回原配电源。看到 U-Boot 倒计时时按提示打断，出现 `=>` 即可输入命令。
+
+### 在电脑上开启 TFTP 服务器
+
+趁电脑还能上网，先下载下文的 Windows 工具或安装 Ubuntu 软件包。用网线把电脑直连路由器 LAN 口（实测为 `lan3`）。在 **U-Boot 串口**输入 `printenv ipaddr serverip bootcmd`。`ipaddr` 是路由器此时的地址，`serverip` 是它要访问的电脑地址。实测分别为 `192.168.1.1` 和 `192.168.1.101`；如果你的输出不同，下文使用你自己的值。
+
+**Windows（包括用 WSL2 运行备份脚本的电脑）**
+
+1. 在 Windows 按 `Win+R`，输入 `ncpa.cpl`。右键直连路由器的「以太网」→「属性」→「Internet 协议版本 4」。先记下原设置，再把 IP 临时设为 `serverip`（本例 `192.168.1.101`），本例子网掩码为 `255.255.255.0`，网关和 DNS 留空。
+2. 下载 Tftpd64 **Standard Edition**，在 Windows 安装或解压后打开。建一个专用目录，如 `C:\D840N-TFTP`，把 `d840n-maintenance-ro.itb` 放进去。[Tftpd64 官方下载](https://pjo2.github.io/tftpd64/)
+3. 在 Tftpd64 的 **Current Directory → Browse** 选择该目录。该目录只放要传输的固件，本机备份另存。在 **Server Address**（部分版本显示 **Server interfaces**）选择直连网卡的 IPv4 地址。在 **Settings** 启用 **TFTP Server**，关闭该程序的 **DHCP Server**；在 TFTP 设置里选 **Read Only**；若有 **Bind TFTP to this address**，勾选后指定有线地址。保存，若提示重启程序则重新打开，并复查目录和网卡。保持程序运行，它会等待路由器取文件。
+4. 若 Windows 防火墙提示，请允许 Tftpd64 在此次直连网络上通信。传输时可以在 Tftpd64 窗口看到文件名和进度。
+
+<details>
+<summary>原生 Ubuntu 上安装并开启 tftpd-hpa</summary>
+
+先在系统网络设置里把**直连有线网卡**临时设为上面读到的 `serverip`（本例 `192.168.1.101/24`）。在装有固件文件的目录打开终端，执行以下命令。
+
+```sh
+sudo apt-get update
+sudo apt-get install -y tftpd-hpa
+sudo install -d -m 0755 /srv/tftp
+sudo install -m 0644 d840n-maintenance-ro.itb /srv/tftp/
+sudoedit /etc/default/tftpd-hpa
+```
+
+核对配置如下。`TFTP_ADDRESS` 换成你的直连网卡地址，末尾保留 `:69`。
+
+```text
+TFTP_USERNAME="tftp"
+TFTP_DIRECTORY="/srv/tftp"
+TFTP_ADDRESS="192.168.1.101:69"
+TFTP_OPTIONS="--secure"
+```
+
+保存后运行以下命令。
+
+```sh
+sudo systemctl restart tftpd-hpa
+systemctl is-active tftpd-hpa
+ss -lun 'sport = :69'
+```
+
+应看到 `active`，并看到服务监听在指定的有线地址。若已启用主机防火墙，允许此直连链路上的 TFTP 流量。两次传输都结束后，可用 `sudo systemctl stop tftpd-hpa` 停止服务。[tftpd-hpa 手册](https://manpages.debian.org/bookworm/tftpd-hpa/in.tftpd.8.en.html)
+
+</details>
+
+### 从 TFTP 加载安装所需的镜像
+
+**第一次加载只读维护固件，用来备份。** 在路由器的 `=>` 提示符下逐行输入。以下参数仅用于本次启动，已在原厂 U-Boot `2021.01-svn358179` 上验证。
 
 ```text
 setenv autostart no
 setenv verify yes
 setenv initrd_high 0x91000000
 setenv fdt_high 0x91000000
-tftpboot 0x89000000 d840n-rehearsal.itb
+tftpboot 0x89000000 d840n-maintenance-ro.itb
 ```
 
-等 TFTP 报告传输成功，核对字节数与电脑上的文件一致。再在串口执行启动命令。
+等串口显示 `Bytes transferred`，核对它与电脑上该文件的字节数一致。RC2 发布的维护固件是 **48,078,528 字节**。遇到超时，先核对 `serverip`、有线网卡和防火墙；提示找不到文件，就检查 TFTP 目录、文件名和大小写。只有传输成功且大小相符时，才执行：
 
 ```text
 bootm 0x89000000#conf@133
 ```
 
-4. **登录并确认正在试用。** 把电脑有线网卡切回自动获取 IP。浏览器访问 `http://192.168.9.1`，用户名为 `root`，本次启动的随机密码显示在串口。也可用 SSH 登录后执行以下只读命令。
+启动后将电脑有线网卡切回自动获取 IP。路由器现在的管理地址是 `192.168.9.1`，登录用户为 `root`，本次密码显示在串口。接下来[备份原厂分区，生成本机安装器](docs/nand-install.md#2-启动只读维护系统备份自己的机器)。
 
-```sh
-uname -r
-awk '$2=="/rom" || $2=="/overlay" {print $1, $2, $3}' /proc/mounts
+**第二次加载本机安装器，才进入写入流程。** 生成 `d840n-install-ram.itb` 后，把它复制到同一 TFTP 目录。重新进入 U-Boot，把电脑网卡切回 `serverip` 并重新确认 TFTP 服务在该地址监听。重复上面四行 `setenv`，传输命令改为：
+
+```text
+tftpboot 0x89000000 d840n-install-ram.itb
 ```
 
-试用时应看到 `7.3.4-d840n-public1`、`/rom` 为 `squashfs`、`/overlay` 为 `tmpfs`。试用期间的设置保存在内存。要退出，先卸载 U 盘再执行 `reboot`。实测有一次串口停在 `Restarting system`；遇到这种情况，断电 5 秒再上电，让 U-Boot 自动启动原系统。
-
-固件预设 `lan1` 为 WAN、`lan2–4` 为 LAN。接入 WAN 前先核对本机端口、管理登录和实际收发。需要代理时，在 LuCI「服务 → Nikki」导入自己的配置再启用。内置 Nikki 1.26.2 和 Mihomo 1.19.32，默认关闭代理，订阅为空。
+这次要核对**自己生成的安装器**的字节数，再执行同一条 `bootm`。进入安装系统后将电脑网卡切回自动获取 IP，按[分步写入与读回校验](docs/nand-install.md#4-从内存启动安装器分步写入)完成安装。最后一次传输结束后即可关闭 TFTP。安装完成后恢复电脑原来的网卡设置。
 
 ### 给现有系统加 FAT32 U 盘支持
 
@@ -126,13 +182,12 @@ images="$build_dir/delivery"
 fakeroot -- python3 "$repo/build/verify-images.py" "$images"
 ```
 
-校验通过后，可用自己的 `d840n-rehearsal.itb` [从内存启动](#在内存中试用)，或带着同一批产物继续[永久安装](docs/nand-install.md)。本地生成的时间戳可能不同，核对文件大小和摘要时请用本次构建的文件及清单。
+校验通过后，使用这一批产物，按[永久安装指南](docs/nand-install.md)完成备份和安装。本地生成的时间戳可能不同，核对文件大小和摘要时请用本次构建的文件及清单。
 
 板级适配固定在 woodnaonly 的 `b1346331` 提交，内核为 Linux 7.3.4。本指南使用 `build/rebuild-storage.sh`；仓库中的 `build/rebuild.sh` 是较早的 RAM 构建入口。[板级源码](https://github.com/woodnaonly/zx279133-ponwrt-build/tree/b13463311c883b873fd3545ee6d270f066ceb585) · [MTD 拼接补丁](https://api.github.com/repos/fxfall/ZWRT/git/blobs/d6c3c70ce9ea84b4151b9cff92187407705aaacc) · [iStoreOS 源码](https://github.com/istoreos/istoreos) · [ARM64 发行镜像](https://fw.koolcenter.com/iStoreOS/armsr/) · [Nikki](https://github.com/nikkinikki-org/OpenWrt-nikki/releases/tag/v1.26.2) · [Mihomo](https://github.com/MetaCubeX/mihomo)
 
 [release]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/tag/v0.1.0-rc.2
 [sums]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/SHA256SUMS
-[ram]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-rehearsal.itb
 [maint]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-maintenance-ro.itb
 [usb]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-vfat.tar.gz
 [usb-old]: https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-vfat-7.3.4-d840n-tproxy.tar.gz

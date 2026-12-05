@@ -1,16 +1,16 @@
 # 从原厂系统永久安装到 NAND
 
-本指南适用于仍使用原厂启动槽和原厂分区布局的创维 SK-D840N。安装完成后，iStoreOS 将保存在路由器闪存里。**RC2 的安装器已在电脑上离线校验，尚无这一公开版写入真机的验证记录。** 如果只想试用或已经装好 iStoreOS，请先用 [README 的内存启动方法](../README.md#在内存中试用)。
+本指南适用于仍使用原厂启动槽和原厂分区布局的创维 SK-D840N。安装完成后，iStoreOS 将保存在路由器闪存里。**RC2 的安装器已在电脑上离线校验，尚无这一公开版写入真机的验证记录。** 已经在 NAND 运行 iStoreOS 的机器，请先看[适用范围](#已经装过-istoreos或启动遇到问题)。
 
 ## 1. 在电脑上准备文件
 
 先在 Linux 或 WSL2 Ubuntu 联网准备工具。下面的电脑命令请在同一个终端中执行，以便后面的步骤能找到前面设置的目录。
 
-**使用 Release 的机主**从同一下载页取文件，放进一个专用目录。试用、备份与安装分别用到以下附件。[RC2 下载页](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/tag/v0.1.0-rc.2)
+**使用 Release 的机主**从同一下载页取文件，放进一个专用目录。备份和安装用到以下附件。[RC2 下载页](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/tag/v0.1.0-rc.2)
 
 | 用途 | 文件 |
 |---|---|
-| 在内存中试用、备份原厂系统 | `d840n-rehearsal.itb`、`d840n-maintenance-ro.itb` |
+| 备份原厂系统 | `d840n-maintenance-ro.itb` |
 | 生成本机安装器 | `d840n-storage-ro.itb`、`d840n-nand-inner.itb`、`d840n-root.squashfs`、`d840n-rootfs.ubi` |
 | 安装器内使用的两个工具包 | `nand-utils_2.2.1-r1_aarch64_cortex-a53.ipk`、`ubi-utils_2.2.1-r1_aarch64_cortex-a53.ipk` |
 | 校验这些下载 | `SHA256SUMS` |
@@ -38,7 +38,7 @@ python3 "$repo/build/d840n_backup_padbad.py" --prepare-only
 
 ## 2. 启动只读维护系统，备份自己的机器
 
-先用 `d840n-rehearsal.itb` 确认本机的串口、LAN 和 SSH 正常。再按相同的 [TFTP 启动步骤](../README.md#在内存中试用)加载 `d840n-maintenance-ro.itb`。每次都用电脑上**本次加载的文件**核对传输字节数，例如 `wc -c "$images/d840n-maintenance-ro.itb"`。两种镜像都选择 `conf@133`。
+先看[拆机和串口接线实拍](../README.md#拆机和串口接线)，再在电脑上[开启 TFTP 服务器](../README.md#在电脑上开启-tftp-服务器)。把 `d840n-maintenance-ro.itb` 放进 TFTP 根目录，按[第一次加载的串口命令](../README.md#从-tftp-加载安装所需的镜像)启动只读维护系统。用 `wc -c "$images/d840n-maintenance-ro.itb"` 查看本地文件字节数，并与串口显示的传输大小核对。
 
 进入维护系统后，在路由器串口执行 `cat /proc/mtd`，应看到从 `boot` 到 `awifi` 的 14 个只读分区。把电脑有线网卡切回自动获取 IP。SSH 登录使用串口显示的本次随机密码；可在串口用 `dropbearkey -y -f /etc/dropbear/dropbear_ed25519_host_key` 核对主机指纹（按实际密钥类型调整）。切换镜像后，若电脑提示 SSH 主机密钥变更，请先从串口确认新指纹，再更新电脑上该地址的旧记录。
 
@@ -73,7 +73,7 @@ python3 "$repo/build/d840n_prepare_install.py" --images "$images" --backup "$bac
 
 **从这里开始会涉及实际写入。** 此流程会覆盖原厂的两个启动槽及 NAND 尾部。保留本机备份、串口、TFTP 和只读救援镜像；确认备份可读，而且安装期间能持续供电。
 
-1. 把刚生成的 `d840n-install-ram.itb` 放入电脑的 TFTP 根目录，按 [TFTP 启动步骤](../README.md#在内存中试用)加载。先用 `wc -c "$private/d840n-install-ram.itb"` 核对大小，再用 `conf@133` 启动。
+1. 把刚生成的 `d840n-install-ram.itb` 放入电脑的 TFTP 根目录。若使用 Windows 上的 Tftpd64 和 WSL2，可在刚才的 WSL2 终端运行 `cp "$private/d840n-install-ram.itb" /mnt/c/D840N-TFTP/`（以自己的目录为准）。原生 Ubuntu 的示例为 `sudo install -m 0644 "$private/d840n-install-ram.itb" /srv/tftp/`。重新进入 U-Boot，按[第二次加载的串口命令](../README.md#从-tftp-加载安装所需的镜像)传输文件，用 `wc -c "$private/d840n-install-ram.itb"` 核对字节数，再启动安装器。
 2. 电脑网卡切回自动获取 IP。在**电脑**上运行 `scp -O -r "$private/d840n-flash" root@192.168.9.1:/tmp/`，输入这一次串口显示的密码。
 3. 在**路由器串口**输入 `cd /tmp/d840n-flash`。按表格逐行操作，看到本行成功标志再执行下一行。遇到报错请停下并保存串口日志。
 
@@ -95,7 +95,7 @@ awk '$2=="/rom" || $2=="/overlay" {print $1, $2, $3, $4}' /proc/mounts
 
 ## 已经装过 iStoreOS，或启动遇到问题
 
-- **已经从 NAND 运行 iStoreOS。** 上面的挂载命令可以用来确认当前系统。若 `/overlay` 是 `ubi0:rootfs_data`，请保留正在使用的 UBI。这套原厂安装器会检查原厂槽；目前没有经过验证的 SSH 原地升级或 LuCI 单文件升级流程。试用新版可以直接从 RAM 启动。
+- **已经从 NAND 运行 iStoreOS。** 上面的挂载命令可以用来确认当前系统。若 `/overlay` 是 `ubi0:rootfs_data`，请保留正在使用的 UBI。这套原厂安装器会检查原厂槽；目前没有经过验证的 SSH 原地升级或 LuCI 单文件升级流程。
 - **先从只读救援开始。** 用 `d840n-storage-ro.itb` 经 TFTP 启动，可以检查串口日志、闪存分区和坏块。如果已经看到完整的 `NAND VERIFIED` 标志，但自动启动失败，可用 `d840n-nand-inner.itb` 经 TFTP 测试能否挂载已安装的 NAND 系统；这一步会挂载可写数据卷。
 - **恢复原厂。** 需要该机自己的完整备份和适配它的恢复流程。目前没有从零还原整机的实测记录。[完整验证范围](verification.md)
 
