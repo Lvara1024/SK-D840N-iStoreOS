@@ -1,13 +1,13 @@
 # v0.1.0-rc.2 · SK-D840N iStoreOS 固件和 USB 模块
 
-适用于创维 SK-D840N（ZX279133、512 MiB RAM、256 MiB SPI NAND）。用户空间为 iStoreOS 24.10.8，内核为 `7.3.4-d840n-public1`。本次直接提供 FIT 固件，下载后即可通过串口和 TFTP 启动。固件沿用 RC1 构建，RAM 演练镜像与在一台 SK-D840N 上实测的文件逐字节相同。[中文使用指南](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/v0.1.0-rc.2/README.md)
+适用于创维 SK-D840N（ZX279133、512 MiB RAM、256 MiB SPI NAND）。用户空间为 iStoreOS 24.10.8，内核为 `7.3.4-d840n-public1`。本次直接提供 FIT 固件，下载后即可通过串口和 TFTP 启动。固件沿用 RC1 构建，RAM 演练镜像与在一台 SK-D840N 上实测的文件逐字节相同。[中文使用指南](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/main/README.md#从-release-安装)
 
 | 要做的事 | 下载文件 |
 |---|---|
 | 在 RAM 试用 iStoreOS | [d840n-rehearsal.itb](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-rehearsal.itb)。从 U-Boot 用 TFTP 启动，改动保存在内存。 |
 | 首次备份原厂分区 | [d840n-maintenance-ro.itb](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-maintenance-ro.itb)。使用原厂 14 分区布局，均为只读。 |
 | 检查拼接分区 | `d840n-storage-ro.itb`，通过 TFTP 启动只读救援环境。 |
-| 生成本机 NAND 安装器 | `d840n-storage-ro.itb`、`d840n-nand-inner.itb`、`d840n-root.squashfs`、`d840n-rootfs.ubi`、两个工具 IPK 和 `SHA256SUMS`。准备该机自己的 OEM 备份，按照 README 第 3 节在 PC 离线生成。 |
+| 生成本机 NAND 安装器 | `d840n-storage-ro.itb`、`d840n-nand-inner.itb`、`d840n-root.squashfs`、`d840n-rootfs.ubi`、两个工具 IPK 和 `SHA256SUMS`。准备该机自己的 OEM 备份，按[永久安装指南](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/main/docs/nand-install.md)在电脑上离线生成。 |
 | 给本次固件添加 FAT32 U 盘支持 | [d840n-vfat.tar.gz](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-vfat.tar.gz)，适用 `7.3.4-d840n-public1`。 |
 | 给原测试版添加 FAT32 U 盘支持 | [d840n-vfat-7.3.4-d840n-tproxy.tar.gz](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-vfat-7.3.4-d840n-tproxy.tar.gz)，适用 `7.3.4-d840n-tproxy`。 |
 
