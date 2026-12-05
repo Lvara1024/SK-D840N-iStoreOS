@@ -6,7 +6,7 @@
 |---|---|
 | 备份原厂分区 | [d840n-maintenance-ro.itb](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-maintenance-ro.itb)。使用原厂 14 分区布局，均为只读。 |
 | 检查拼接分区 | `d840n-storage-ro.itb`，通过 TFTP 启动只读救援环境。 |
-| 生成本机 NAND 安装器 | `d840n-storage-ro.itb`、`d840n-nand-inner.itb`、`d840n-root.squashfs`、`d840n-rootfs.ubi`、两个工具 IPK 和 `SHA256SUMS`。准备该机自己的 OEM 备份，按[永久安装指南](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/main/docs/nand-install.md)在电脑上离线生成。 |
+| 生成本机 NAND 安装器 | `d840n-storage-ro.itb`、`d840n-nand-inner.itb`、`d840n-root.squashfs`、`d840n-rootfs.ubi`、两个工具 IPK 和 `SHA256SUMS`。准备该机自己的 OEM 备份，按[README 的备份与安装步骤](https://github.com/Lvara1024/SK-D840N-iStoreOS/blob/main/README.md#备份原厂分区)在电脑上离线生成。 |
 | 给本次固件添加 FAT32 U 盘支持 | [d840n-vfat.tar.gz](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-vfat.tar.gz)，适用 `7.3.4-d840n-public1`。 |
 | 给原测试版添加 FAT32 U 盘支持 | [d840n-vfat-7.3.4-d840n-tproxy.tar.gz](https://github.com/Lvara1024/SK-D840N-iStoreOS/releases/download/v0.1.0-rc.2/d840n-vfat-7.3.4-d840n-tproxy.tar.gz)，适用 `7.3.4-d840n-tproxy`。 |
 

@@ -73,7 +73,7 @@ python3 "$repo/build/d840n_prepare_install.py" --images "$images" --backup "$bac
 
 **从这里开始会涉及实际写入。** 此流程会覆盖原厂的两个启动槽及 NAND 尾部。保留本机备份、串口、TFTP 和只读救援镜像；确认备份可读，而且安装期间能持续供电。
 
-1. 把刚生成的 `d840n-install-ram.itb` 放入电脑的 TFTP 根目录。若使用 Windows 上的 Tftpd64 和 WSL2，可在刚才的 WSL2 终端运行 `cp "$private/d840n-install-ram.itb" /mnt/c/D840N-TFTP/`（以自己的目录为准）。原生 Ubuntu 的示例为 `sudo install -m 0644 "$private/d840n-install-ram.itb" /srv/tftp/`。重新进入 U-Boot，按[第二次加载的串口命令](../README.md#从-tftp-加载安装所需的镜像)传输文件，用 `wc -c "$private/d840n-install-ram.itb"` 核对字节数，再启动安装器。
+1. 把刚生成的 `d840n-install-ram.itb` 放入电脑的 TFTP 根目录。若使用 Windows 上的 Tftpd64 和 WSL2，可在刚才的 WSL2 终端运行 `cp "$private/d840n-install-ram.itb" /mnt/c/D840N-TFTP/`（以自己的目录为准）。原生 Ubuntu 的示例为 `sudo install -m 0644 "$private/d840n-install-ram.itb" /srv/tftp/`。重启时在串口终端按住空格持续发送；若重新上电，先按住再上电，看到 `=>` 后松手。按[第二次加载的串口命令](../README.md#从-tftp-加载安装所需的镜像)传输文件，用 `wc -c "$private/d840n-install-ram.itb"` 核对字节数，再启动安装器。
 2. 电脑网卡切回自动获取 IP。在**电脑**上运行 `scp -O -r "$private/d840n-flash" root@192.168.9.1:/tmp/`，输入这一次串口显示的密码。
 3. 在**路由器串口**输入 `cd /tmp/d840n-flash`。按表格逐行操作，看到本行成功标志再执行下一行。遇到报错请停下并保存串口日志。
 

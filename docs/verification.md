@@ -5,7 +5,7 @@
 | 功能 | 原存储内核 `7.3.4-d840n-tproxy` | 公开固件 `7.3.4-d840n-public1` |
 |---|---|---|
 | 启动 | 一台 SK-D840N 用原厂 `zxboot` 进入 NAND 系统，PID 1 为 procd，SquashFS 挂在 `/rom`，UBIFS 挂在 `/overlay`。 | 在 512 MiB QEMU virt 和一台真实 SK-D840N 上从 RAM 进入 procd。实机的 /rom 来自 /dev/loop0，/overlay 为 tmpfs。 |
-| 有线网络、代理 | 机主确认电口 LAN/WAN、Mihomo 可用，并报告四次重启后网口正常。是否四次均为冷启动没有记录。 | 直连 lan3 报告 1,000 Mbit/s，DHCP 成功，三次 ICMP 均收到应答；使用串口核对的新 SSH 主机密钥登录成功，HTTP 返回 LuCI 登录表单。Nikki 默认关闭；本轮未测试代理转发、WAN 或其他电口。 |
+| 有线网络、代理 | 使用记录显示，电口 LAN/WAN 和 Mihomo 可用，四次重启后网口正常。记录中没有区分冷启动和软件重启。 | 直连 lan3 报告 1,000 Mbit/s，DHCP 成功，三次 ICMP 均收到应答；使用串口核对的新 SSH 主机密钥登录成功，HTTP 返回 LuCI 登录表单。Nikki 默认关闭；本轮未测试代理转发、WAN 或其他电口。 |
 | USB | 面板 USB 3.0 口接 SanDisk Cruzer Blade，临时加载 FAT、VFAT 和 NLS 模块后可用。 | 原包加载 FAT/VFAT 和 NLS 成功。面板 USB 3.0 口连接 SanDisk Cruzer Blade，USB 总线报告 480 Mbit/s；以只读方式挂载 FAT32、读取目录并卸载成功。面板 USB 2.0、SuperSpeed 协商和重启自动加载、自动挂载仍待验证。 |
 | 光口 | 可见 OMCI 设备，未验证运营商光线路接入。 | 未验证光口、硬件 NAT 或 2.5G 满速。 |
 | NAND 安装与恢复 | 单机完成原测试版安装；可进入只读救援。 | 已离线生成并校验本机专属安装器。尚无此版的真机 NAND 写入或整机回原厂实测。 |
