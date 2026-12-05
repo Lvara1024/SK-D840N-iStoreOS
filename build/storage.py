@@ -9,7 +9,6 @@ import sys
 
 import d840n_package_boot as boot
 from d840n_backup_padbad import LAYOUT
-from d840n_build_vfat import package
 from d840n_prepare_install import cache_tools
 from public_defaults import sanitize_dtb
 
@@ -144,9 +143,6 @@ def main(base):
     boot.make_fit(work, rd, probe, kernel, delivery/"d840n-storage-ro.itb")
     boot.make_fit(work, boot.make_ramdisk(work, "ram", root), probe, kernel, delivery/"d840n-rehearsal.itb")
     boot.make_fit(work, boot.make_ramdisk(work, "nand", root), prod, kernel, delivery/"d840n-nand-inner.itb")
-    modules = work/"d840n-vfat"
-    modules.mkdir()
-    package(base/"kernel-out", base/"kernel-out/.config", modules, delivery/"d840n-vfat.tar.gz")
     cache_tools(delivery/"tools")
     paths = sorted(p for p in delivery.rglob("*") if p.is_file())
     (delivery/"SHA256SUMS").write_text("".join(f"{boot.hashfile(p)}  {p.relative_to(delivery)}\n" for p in paths))

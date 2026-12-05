@@ -21,12 +21,14 @@ PY
 python3 "$board/tools/check-sk-mcode.py" --tree "$tree" --blob "$tree/firmware/zte/zx279133/mcode_intel.bin"
 mkdir -p "$out"
 cp "$src/../reference/storage.config" "$out/.config"
-"$tree/scripts/config" --file "$out/.config" --set-str LOCALVERSION "-d840n-public1"
+"$tree/scripts/config" --file "$out/.config" --set-str LOCALVERSION "-d840n-public2" \
+    --enable FAT_FS --enable VFAT_FS --enable NLS_CODEPAGE_437 --enable NLS_ISO8859_1 --enable NLS_UTF8
 export KBUILD_BUILD_USER=builder KBUILD_BUILD_HOST=linux KBUILD_BUILD_TIMESTAMP='2026-12-05 00:00:00 +0000' KBUILD_BUILD_VERSION=1
 makeargs=(-C "$tree" O="$out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-)
 make "${makeargs[@]}" olddefconfig
-for sym in MTD_OF_CONCAT MTD_UBI MTD_UBI_BLOCK UBIFS_FS BLK_DEV_LOOP SQUASHFS_XZ OVERLAY_FS ZTE_ZX279133_ETH NFT_TPROXY; do
+for sym in MTD_OF_CONCAT MTD_UBI MTD_UBI_BLOCK UBIFS_FS BLK_DEV_LOOP SQUASHFS_XZ OVERLAY_FS ZTE_ZX279133_ETH NFT_TPROXY \
+    USB_XHCI_HCD USB_XHCI_PLATFORM USB_STORAGE BLK_DEV_SD FAT_FS VFAT_FS NLS_CODEPAGE_437 NLS_ISO8859_1 NLS_UTF8; do
     grep -qx "CONFIG_$sym=y" "$out/.config"
 done
 make "${makeargs[@]}" -j"${JOBS:-$(nproc)}" Image modules
-test "$(cat "$out/include/config/kernel.release")" = "7.3.4-d840n-public1"
+test "$(cat "$out/include/config/kernel.release")" = "7.3.4-d840n-public2"

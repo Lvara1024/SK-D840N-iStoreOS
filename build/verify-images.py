@@ -9,6 +9,7 @@ import stat
 import subprocess
 import tarfile
 import tempfile
+import zlib
 
 import d840n_package_boot as boot
 
@@ -52,6 +53,26 @@ def credentials(name, data):
                      "Proxy URI or SSH authorization: " + name)
 
 
+def check_kernel_config(kernel):
+    marker = b"IKCFG_ST"
+    start = kernel.find(marker + b"\x1f\x8b\x08")
+    boot.require(start >= 0, "Missing embedded kernel configuration")
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    config = set(decoder.decompress(kernel[start + len(marker):]).decode().splitlines())
+    boot.require(decoder.eof and decoder.unused_data.startswith(b"IKCFG_ED"), "Invalid embedded configuration")
+
+    legacy = 'CONFIG_LOCALVERSION="-d840n-public1"' in config
+    suffix = "public1" if legacy else "public2"
+    boot.require(f'CONFIG_LOCALVERSION="-d840n-{suffix}"' in config and
+                 f"Linux version 7.3.4-d840n-{suffix} ".encode() in kernel, "Unexpected kernel release")
+    for option in ("USB_XHCI_HCD", "USB_XHCI_PLATFORM", "USB_STORAGE", "BLK_DEV_SD"):
+        boot.require(f"CONFIG_{option}=y" in config, "Missing built-in " + option)
+    mode = "m" if legacy else "y"
+    for option in ("FAT_FS", "VFAT_FS", "NLS_CODEPAGE_437", "NLS_ISO8859_1", "NLS_UTF8"):
+        boot.require(f"CONFIG_{option}={mode}" in config, "Unexpected kernel setting: " + option)
+    return legacy
+
+
 def audit(base, installer):
     from d840n_build_vfat import RELEASE
     sq = base/"d840n-root.squashfs"
@@ -85,6 +106,8 @@ def audit(base, installer):
             kernel = gzip.decompress((work/"kernel").read_bytes())
             digest = hashlib.sha256(kernel).digest()
             boot.require(kernel[56:60] == b"ARM\x64" and kernel_digest in (None, digest), "Kernels differ")
+            if kernel_digest is None:
+                legacy_modules = check_kernel_config(kernel)
             kernel_digest = digest
             dts = subprocess.check_output(["dtc","-q","-q","-q","-I","dtb","-O","dts",work/"fdt"])
             boot.require(not re.search(rb"(?im)^\s*(?:local-mac-address|mac-address|serial-number|loid|password)\s*=", dts),
@@ -98,13 +121,14 @@ def audit(base, installer):
                 if kind == "ram":
                     boot.require(entries["root.squashfs"][1] == root, "Rehearsal rootfs differs")
             print(f"{fit.name}: kernel, DTB and initramfs OK")
-        with tarfile.open(base/"d840n-vfat.tar.gz") as bundle:
-            bundle.extractall(work,filter="data")
-        stage = work/"d840n-vfat"
-        boot.run("sha256sum","-c","SHA256SUMS",cwd=stage)
-        for ko in stage.glob("*.ko"):
-            vermagic = boot.output("/usr/sbin/modinfo","-F","vermagic",ko)
-            boot.require(vermagic.split()[0] == RELEASE, "Wrong module ABI: " + ko.name)
+        if legacy_modules:
+            with tarfile.open(base/"d840n-vfat.tar.gz") as bundle:
+                bundle.extractall(work,filter="data")
+            stage = work/"d840n-vfat"
+            boot.run("sha256sum","-c","SHA256SUMS",cwd=stage)
+            for ko in stage.glob("*.ko"):
+                vermagic = boot.output("/usr/sbin/modinfo","-F","vermagic",ko)
+                boot.require(vermagic.split()[0] == RELEASE, "Wrong module ABI: " + ko.name)
         print("Rootfs and UBI OK;",len(root_entries),"filesystem entries checked")
 
 
