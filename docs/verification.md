@@ -4,9 +4,21 @@
 
 RC3 的四个公开 FIT 和用本机备份生成的安装器包含同一个 `7.3.4-d840n-public2` 内核。从镜像内核提取的配置确认 USB 存储、SCSI 磁盘、FAT、VFAT、CP437、ISO-8859-1 和 UTF-8 都为 `=y`。
 
-在 512 MiB 的 AArch64 QEMU 中，从 RC3 固件提取内核和原始 ramdisk 启动，进入 iStoreOS 的 `procd`。启动后 `/proc/filesystems` 已有 `vfat`。禁用外部模块加载程序后，将一份 64 MiB FAT32 测试盘接到 loop 设备，按默认选项挂载，写入文件并卸载。以 `ro,utf8` 重新挂载，核对了写入内容，也成功读取了原有的 `中文读写.txt`。整个过程没有加载 FAT、VFAT 或 NLS 模块。本次覆盖的是发布内核和文件系统；面板 USB 插拔和 NAND 安装还没有 RC3 真机记录。
+在 512 MiB 的 AArch64 QEMU 中，从 RC3 固件提取内核和原始 ramdisk 启动，进入 iStoreOS 的 `procd`。启动后 `/proc/filesystems` 已有 `vfat`。禁用外部模块加载程序后，将一份 64 MiB FAT32 测试盘接到 loop 设备，按默认选项挂载，写入文件并卸载。以 `ro,utf8` 重新挂载，核对了写入内容，也成功读取了原有的 `中文读写.txt`。整个过程没有加载 FAT、VFAT 或 NLS 模块。
 
 发布前逐一检查 FIT 的内核、设备树和 initramfs，核对独立 SquashFS 与 UBI 内的根文件系统，并检查 SSH 密钥、设备身份字段和 Nikki 配置。本机安装器单独离线生成和校验，仅通用镜像和工具随 Release 发布。
+
+## RC3 真机 NAND 启动与 FAT32 U 盘
+
+2026-12-06，一台已安装 `7.3.4-d840n-tproxy` 的 SK-D840N 保留原有 `rootfs_data`，更换了启动槽和静态根文件系统。刷前已在电脑备份当前槽位、根文件系统和可写配置，并用原厂身份分区核对了设备。经串口和 TFTP 启动 RAM 安装环境后，写入本机封装的 RC3 `kernel1` 和 Release 的 `d840n-root.squashfs`，分别从 NAND 和 UBI 读回，SHA-256 均相符。
+
+软件重启停在 `Restarting system`。确认写入和读回完成、UBI 已卸载后，断电再上电，让原厂 `zxboot` 自动引导。通过直连 LAN 用原 SSH 主机密钥登录，确认 `uname -r` 为 `7.3.4-d840n-public2`，PID 1 为 `procd`，`/rom` 是来自 `/dev/ubiblock0_0` 的只读 SquashFS，`/overlay` 是来自 `ubi0:rootfs_data` 的可写 UBIFS。冷启动后再次核对启动槽和根文件系统的摘要，两个分区均未报告无法纠正的 ECC 错误。
+
+启动串口显示 UBIFS 已完成日志恢复。通过 SSH 比对文件摘要，确认网络、防火墙、Dropbear 配置和登录密码文件与刷前备份一致。
+
+面板 USB 口上的 FAT32 U 盘在开机后被识别为整盘 `/dev/sda`。以只读方式挂载后可以列出目录，随后成功卸载。整个过程中未加载外置 FAT、VFAT 或 NLS 模块。FAT32 写入与中文文件名另在 QEMU 中验证。
+
+这次测试覆盖已有 iStoreOS 的单台机器。README 中从原厂布局首次安装、整机恢复和 LuCI 在线升级另需验证。
 
 ## RC1、RC2 与原测试内核的验证范围
 
