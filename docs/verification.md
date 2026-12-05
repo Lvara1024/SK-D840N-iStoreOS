@@ -4,11 +4,17 @@
 
 | 功能 | 原存储内核 `7.3.4-d840n-tproxy` | 源码预发行版 `7.3.4-d840n-public1` |
 |---|---|---|
-| 启动 | 一台 SK-D840N 用原厂 `zxboot` 进入 NAND 系统，PID 1 为 procd，SquashFS 挂在 `/rom`，UBIFS 挂在 `/overlay`。 | 在 512 MiB、双核 Cortex-A53 的 QEMU virt 中，从生成的演练 FIT 提取相同内核和 ramdisk，启动至 procd，验证只读 SquashFS 和 tmpfs overlay。 |
-| 有线网络、代理 | 机主确认电口 LAN/WAN、Mihomo 可用，并报告四次重启后网口正常。是否四次均为冷启动没有记录。 | 更新了设备树的地址处理。每个物理口、重启后 MAC、实际协商速率及转发能力须在本机检查。 |
-| USB | 面板 USB 3.0 口接 SanDisk Cruzer Blade，临时加载 FAT、VFAT 和 NLS 模块后可用。 | 离线构建、模块依赖和 vermagic 已检查。面板 USB 2.0、USB 3.x 实际速率、重启自动加载和自动挂载待验证。 |
+| 启动 | 一台 SK-D840N 用原厂 `zxboot` 进入 NAND 系统，PID 1 为 procd，SquashFS 挂在 `/rom`，UBIFS 挂在 `/overlay`。 | 在 512 MiB QEMU virt 和一台真实 SK-D840N 上从 RAM 进入 procd。实机的 /rom 来自 /dev/loop0，/overlay 为 tmpfs。 |
+| 有线网络、代理 | 机主确认电口 LAN/WAN、Mihomo 可用，并报告四次重启后网口正常。是否四次均为冷启动没有记录。 | 直连 lan3 报告 1,000 Mbit/s，DHCP 成功，三次 ICMP 均收到应答；使用串口核对的新 SSH 主机密钥登录成功，HTTP 返回 LuCI 登录表单。Nikki 默认关闭；本轮未测试代理转发、WAN 或其他电口。 |
+| USB | 面板 USB 3.0 口接 SanDisk Cruzer Blade，临时加载 FAT、VFAT 和 NLS 模块后可用。 | 原包加载 FAT/VFAT 和 NLS 成功。面板 USB 3.0 口连接 SanDisk Cruzer Blade，USB 总线报告 480 Mbit/s；以只读方式挂载 FAT32、读取目录并卸载成功。面板 USB 2.0、SuperSpeed 协商和重启自动加载、自动挂载仍待验证。 |
 | 光口 | 可见 OMCI 设备，未验证运营商光线路接入。 | 未验证光口、硬件 NAT 或 2.5G 满速。 |
 | NAND 安装与恢复 | 单机完成原测试版安装；可进入只读救援。 | 已离线生成并校验本机专属安装器。尚无此版的真机 NAND 写入或整机回原厂实测。 |
+
+## RC1 真机 RAM 演练记录
+
+2026-12-05，原厂 U-Boot 2021.01-svn358179 经 TFTP 收到 40,030,456 字节。整包 CRC32 为 `877a1bca`，SHA-256 为 `859257deb3b2e775d48ad54182c7ef4c05e4d08a2ef1e41c283337e1c93024a5`。U-Boot 对 kernel、ramdisk、DTB 各自的校验通过，使用 `conf@133` 启动。演练中的 10 个 MTD 均没有可写标志。此摘要用于识别这一次实测，本地重建请使用各自的 SHA256SUMS。
+
+通过 LAN SSH 再次读到内核 `7.3.4-d840n-public1`、PID 1 为 `procd`、只读 SquashFS 和临时 tmpfs。USB 模块取自同一次构建，校验清单通过，实际 FAT32 文件系统位于整盘 `/dev/sda`。本轮只读检查目录，没有读取或发布盘内文件内容。本轮没有执行 NAND 安装阶段。
 
 早期资料中的“一次首次 NAND 启动缺少 br-lan”没有完整日志。另一次测试镜像记录了以太网驱动 `error -12`。两次故障的关联尚不确定。
 

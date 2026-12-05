@@ -2,7 +2,7 @@
 
 在 SK-D840N 上构建 iStoreOS 24.10.8 用户空间和 ZX279133 板级内核，可先用串口和 TFTP 从 RAM 启动，再用本机备份生成 NAND 安装包。适用的硬件为双核 Cortex-A53、512 MiB RAM、256 MiB SPI NAND 的 SK-D840N。本项目是社区适配。
 
-**首次使用请从只读维护镜像开始。** 原实测版已在一台机器上完成 NAND 启动、电口 LAN/WAN、Mihomo 和 USB 存储测试。这个源码预发行版更换了 SSH 初始配置、设备树 MAC 处理和内核版本标识，已做离线验证；在另一台机器写入之前，先完成下文的 RAM 演练、电口检查和本机备份。[验证范围与镜像审查](docs/verification.md) · [本次 Release](RELEASE.md)
+**首次使用请从只读维护镜像开始。** 原实测版已在一台机器上完成 NAND 启动、电口 LAN/WAN、Mihomo 和 USB 存储测试。这个源码预发行版更换了 SSH 初始配置、设备树 MAC 处理和内核版本标识，已在一台 SK-D840N 上完成 RAM 启动、直连 LAN 的 DHCP/SSH 和 FAT32 U 盘只读挂载。RC1 的 NAND 安装器已离线生成并校验，尚无该版真机写入记录。其他机主请先完成下文的 RAM 演练、电口检查和本机备份。[验证范围与镜像审查](docs/verification.md) · [本次 Release](RELEASE.md)
 
 ## 1. 在 Linux 或 WSL2 编译
 
@@ -68,7 +68,7 @@ python3 "$repo/build/d840n_check_slots.py" "$backup"
 
 先把 TFTP 文件换成 `d840n-rehearsal.itb`，重复第 2 节的 RAM 启动和字节数核对。检查 `cat /proc/1/comm`、`cat /proc/mounts`、`ip link` 与实际收发。预期 PID 1 为 `procd`，`/rom` 为只读 SquashFS，`/overlay` 为 tmpfs。演练结束后重启即丢弃 RAM 改动。
 
-**只有决定安装并确认备份可读时，才执行写入阶段。** 目标包括原厂 `kernel1`（偏移 `0x02200000`、32 MiB）及拼接区（`kernel0` 从 `0x00200000` 起 32 MiB，加上 `0x05c00000` 起 164 MiB）。擦除块 128 KiB，页大小 2048 字节。此操作会覆盖两个原厂启动槽及 NAND 尾部。公开版尚待真机验证，建议保留 UART、TFTP 和只读救援镜像，先确认自己的恢复条件。
+**只有决定安装并确认备份可读时，才执行写入阶段。** 目标包括原厂 `kernel1`（偏移 `0x02200000`、32 MiB）及拼接区（`kernel0` 从 `0x00200000` 起 32 MiB，加上 `0x05c00000` 起 164 MiB）。擦除块 128 KiB，页大小 2048 字节。此操作会覆盖两个原厂启动槽及 NAND 尾部。公开版的 NAND 安装步骤尚待真机写入验证。请保留 UART、TFTP 和只读救援镜像，先确认自己的恢复条件。
 
 在 PC **离线**生成该设备的安装器。程序逐个校验 14 份备份，验证原厂 kernel1 的 FIT、480 字节包装头和 CRC，然后用该机的头包装新 inner FIT。输出目录须为新目录。
 
@@ -128,7 +128,17 @@ sh load.sh
 grep -w vfat /proc/filesystems
 ```
 
-加载器检查内核版本和包内 SHA-256。用 `block info`（若已安装）或 `/proc/partitions` 确认 U 盘分区，再手动挂载，例如 `mkdir -p /mnt/usb && mount -t vfat /dev/sda1 /mnt/usb`。`/dev/sda1` 应换成自己确认的分区。临时加载在重启后失效。若需持久化，仅在确认当前为 NAND 可写 overlay 且临时加载成功后，将本包的模块及加载次序写入 overlay。
+加载器检查内核版本和包内 SHA-256。用 `block info`（若已安装）和 `/proc/partitions` 核对 FAT32 所在的块设备。有分区的 U 盘常见为 `/dev/sda1`，此次 SanDisk Cruzer Blade 的 FAT32 直接建在整盘 `/dev/sda` 上。把下面的设备名换成本机确认的值。读取成功后先卸载，再拔盘。
+
+```sh
+usbdev=/dev/sda1
+mkdir -p /mnt/usb
+mount -t vfat -o ro,nosuid,nodev,noexec "$usbdev" /mnt/usb
+ls -A /mnt/usb >/dev/null
+umount /mnt/usb
+```
+
+临时加载在重启后失效。若需持久化，仅在确认当前为 NAND 可写 overlay 且临时加载成功后，将本包的模块及加载次序写入 overlay。
 
 ```sh
 cd /tmp/d840n-vfat
