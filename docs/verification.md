@@ -16,6 +16,8 @@
 
 通过 LAN SSH 再次读到内核 `7.3.4-d840n-public1`、PID 1 为 `procd`、只读 SquashFS 和临时 tmpfs。USB 模块取自同一次构建，校验清单通过，实际 FAT32 文件系统位于整盘 `/dev/sda`。本轮只读检查目录，没有读取或发布盘内文件内容。本轮没有执行 NAND 安装阶段。
 
+退出演练前已卸载 U 盘。串口输出 `reboot: Restarting system` 后，观察期间没有出现 U-Boot。断电 5 秒再上电，原厂 U-Boot 自动启动演练前安装的 `7.3.4-d840n-tproxy`。通过直连 LAN 核对原 SSH 主机密钥并登录，确认 PID 1 为 `procd`，`/rom` 来自 `/dev/ubiblock0_0`（SquashFS，只读），`/overlay` 来自 `ubi0:rootfs_data`（UBIFS，可写）。
+
 早期资料中的“一次首次 NAND 启动缺少 br-lan”没有完整日志。另一次测试镜像记录了以太网驱动 `error -12`。两次故障的关联尚不确定。
 
 ## 原实测件指纹

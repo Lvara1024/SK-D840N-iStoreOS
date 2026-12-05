@@ -66,7 +66,7 @@ python3 "$repo/build/d840n_check_slots.py" "$backup"
 
 ## 3. RAM 演练与 NAND 安装
 
-先把 TFTP 文件换成 `d840n-rehearsal.itb`，重复第 2 节的 RAM 启动和字节数核对。检查 `cat /proc/1/comm`、`cat /proc/mounts`、`ip link` 与实际收发。预期 PID 1 为 `procd`，`/rom` 为只读 SquashFS，`/overlay` 为 tmpfs。演练结束后重启即丢弃 RAM 改动。
+先把 TFTP 文件换成 `d840n-rehearsal.itb`，重复第 2 节的 RAM 启动和字节数核对。检查 `cat /proc/1/comm`、`cat /proc/mounts`、`ip link` 与实际收发。预期 PID 1 为 `procd`，`/rom` 为只读 SquashFS，`/overlay` 为 tmpfs。演练结束后重启即丢弃 RAM 改动。本次实机在卸载 U 盘并执行 `reboot` 后停在 `Restarting system`。串口持续没有新输出时，可断电 5 秒再上电，让原厂 U-Boot 自动引导。原先已从 NAND 运行 iStoreOS 的机器，可按本节下方的只读命令核对挂载。
 
 **只有决定安装并确认备份可读时，才执行写入阶段。** 目标包括原厂 `kernel1`（偏移 `0x02200000`、32 MiB）及拼接区（`kernel0` 从 `0x00200000` 起 32 MiB，加上 `0x05c00000` 起 164 MiB）。擦除块 128 KiB，页大小 2048 字节。此操作会覆盖两个原厂启动槽及 NAND 尾部。公开版的 NAND 安装步骤尚待真机写入验证。请保留 UART、TFTP 和只读救援镜像，先确认自己的恢复条件。
 
