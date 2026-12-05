@@ -21,7 +21,7 @@ PY
 python3 "$board/tools/check-sk-mcode.py" --tree "$tree" --blob "$tree/firmware/zte/zx279133/mcode_intel.bin"
 mkdir -p "$out"
 cp "$src/../reference/storage.config" "$out/.config"
-"$tree/scripts/config" --file "$out/.config" --set-str EXTRA_FIRMWARE_DIR "$tree/firmware" --set-str LOCALVERSION "-d840n-public1"
+"$tree/scripts/config" --file "$out/.config" --set-str LOCALVERSION "-d840n-public1"
 export KBUILD_BUILD_USER=builder KBUILD_BUILD_HOST=linux KBUILD_BUILD_TIMESTAMP='2026-12-05 00:00:00 +0000' KBUILD_BUILD_VERSION=1
 makeargs=(-C "$tree" O="$out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-)
 make "${makeargs[@]}" olddefconfig
