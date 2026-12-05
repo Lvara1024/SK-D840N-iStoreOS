@@ -21,6 +21,7 @@ def visit(node):
         visit(path)
 visit('/'); assert 'skyworth,sk-d840n' in run('fdtget',f,'/','compatible')
 PY
+python3 public_defaults.py dtb board-readonly.dtb
 # Extra VM drivers allow the identical kernel to exercise real packet paths under qemu-system-aarch64.
 sc="$k/scripts/config"; for sym in VIRTIO_MENU VIRTIO_MMIO VIRTIO_NET NET_NS VETH NAMESPACES NET_SCH_INGRESS BLK_DEV_INITRD INITRAMFS_COMPRESSION_GZIP RD_GZIP INITRAMFS_FORCE; do "$sc" --file "$o/.config" -e "$sym"; done
 "$sc" --file "$o/.config" --set-str INITRAMFS_SOURCE "$p/test-root $p/soc/target/linux/generic/image/initramfs-base-files.txt" --set-str CMDLINE 'console=ttyAMA0,115200n8 rdinit=/init root=/dev/ram0 clk_ignore_unused pd_ignore_unused'

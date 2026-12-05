@@ -10,7 +10,11 @@ def install(data):
     with (R/'usr/lib/opkg/status').open('a') as h:h.write(txt+'\nStatus: install ok installed\n\n')
     print(name,arch)
 repo='https://downloads.openwrt.org/releases/24.10.8/packages/aarch64_generic/packages/'
-b=requests.get(repo+'Packages.gz',timeout=45);b.raise_for_status();blocks=gzip.decompress(b.content).decode().split('\n\n'); rec=next(x for x in blocks if x.startswith('Package: yq\n')); fields=dict(l.split(': ',1) for l in rec.splitlines() if ': ' in l and not l.startswith(' ')); u=repo+fields['Filename']; b=requests.get(u,timeout=60);b.raise_for_status();assert hashlib.sha256(b.content).hexdigest()==fields['SHA256sum'];install(b.content)
+package = requests.get(repo + 'yq_4.45.1-r1_aarch64_generic.ipk', timeout=90)
+package.raise_for_status()
+if hashlib.sha256(package.content).hexdigest() != 'eb2c1be00f69a0f532d4faa5be524923799c8abf23eff1a2a7671a91f135fc47':
+    raise ValueError('Unexpected yq package')
+install(package.content)
 s=tarfile.open(P/'nikki-feed.tar.gz');
 for prefix in ('./mihomo-meta_','./nikki_','./luci-app-nikki_','./luci-i18n-nikki-zh-cn_'):
     member=next(n for n in s.getnames() if n.startswith(prefix)); install(s.extractfile(member).read())

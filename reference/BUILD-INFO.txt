@@ -2,7 +2,7 @@ Target: Skyworth SK-D840N, ZX279133, 512 MiB RAM
 Usage: U-Boot RAM FIT only; board test pending
 OS: official iStoreOS ARM64 24.10.8 2026073111 userspace, selected packages
 Kernel: Linux 7.3.4 built by aarch64-linux-gnu-gcc in Colab
-Board commit: b13463311c883b873fd3545ee6d270f066ceb585a
+Board commit: b13463311c883b873fd3545ee6d270f066ceb585
 SoC commit: 31e2ac4ded9c8896c7aefd3dcb9a46ef77440fbd
 Reference: skd840n_73_initramfs_104_45854981835
 Proxy: Nikki v1.26.2, Mihomo Meta 1.19.32, yq 4.45.1

@@ -7,3 +7,18 @@ __pycache__/
 *.img.gz
 *.ipk
 *.log
+
+# Generated firmware, installer payloads and per-device OEM backups
+*.bin
+*.ubi
+*.squashfs
+*.dtb
+*.ko
+*.zip
+*.tar.gz
+*.ipynb_checkpoints
+D840N-OEM-*/
+d840n-flash/
+d840n-install*/
+manifest.json
+SHA256SUMS
