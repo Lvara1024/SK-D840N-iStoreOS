@@ -47,9 +47,9 @@ python3 "$repo/build/d840n_backup_padbad.py" --prepare-only
 
 拔掉路由器电源及外接线。检查外壳固定处，卸下可见螺丝，用塑料撬片沿接缝逐段松开卡扣；遇到阻力先检查是否还有固定点。打开后按照片摆放主板，**黄色网口朝上，右下角已插彩色线的排针就是串口**。
 
-![SK-D840N 主板实拍，黄色网口在上方，串口排针在右下角彩色线连接处](docs/images/sk-d840n-uart.jpg)
+![SK-D840N 主板实拍，黄色网口在上方；右下角为串口排针，仅供定位](docs/images/sk-d840n-uart.jpg)
 
-按图中方向，这组排针从上往下是 **GND → VCC → RX → TX**，串口信号电平为 **3.3 V**。图中这台机器接了四根线，包含 VCC。使用与 3.3 V 电平匹配的 USB 转 TTL 串口模块，接线时认主板和模块上的丝印。插拔或调整接线前，先断开路由器电源和模块的 USB。
+照片仅用于定位串口排针，接线以本段说明为准。路由器用原配电源，USB 转 TTL 模块用电脑 USB 供电。使用 **3.3 V 信号电平**的模块，串口只接三根线：**GND ↔ GND、模块 TX ↔ 路由器 RX、模块 RX ↔ 路由器 TX**。按照片方向从上往下数，主板的 GND、RX、TX 分别为第 1、3、4 针。插拔或调整接线前，先断开路由器电源和模块的 USB。
 
 接好后，把模块插到电脑。Windows「设备管理器 → 端口（COM 和 LPT）」可看到串口号。在 PuTTY 中选 **Serial**，填自己的 `COMx`，速度设为 **115200**；在 **Connection → Serial** 中选 **8 数据位、1 停止位、无校验、无流控**。[PuTTY 官方下载](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)
 
